@@ -103,6 +103,8 @@ test('2,000 nodes lay out without stopping the page', async ({ page }, info) => 
       // The main thread's long tasks while it laid out (over before ELK's answer: the one that takes the answer in is the
       // page's own work, and long on a slow machine), and when the page was idle.
       blocked: window.__longTasks.filter(([at, d]) => at >= pressed && at + d < answered).map(([at, d]) => [Math.round(at - pressed), Math.round(d)]),
+      // The task that took the answer in, reading the message included. Reported, not judged: it's as long as the machine is slow.
+      receiving: window.__longTasks.filter(([at, d]) => at < answered && at + d >= answered).map(([, d]) => Math.round(d)),
       blockedIdle: window.__longTasks.filter(([at]) => at >= idleFrom && at < pressed).map(([, d]) => Math.round(d)),
     };
   }, { idleFrom, pressed });

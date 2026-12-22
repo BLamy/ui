@@ -102,7 +102,8 @@ export function useSyntaxTokens(code: string, { language, enabled = true, engine
     return () => { live = false; };
   }, [code, off, forced, engine, language]);
 
-  const spans = result?.spans ?? null;
+  // `result` can be from before highlighting went off.
+  const spans = off ? null : result?.spans ?? null;
   const lines = useMemo(() => tokenizeLines(code, spans), [code, spans]);
   return { lines, highlighter: off ? 'none' : result && !partial ? result.highlighter : 'pending' };
 }

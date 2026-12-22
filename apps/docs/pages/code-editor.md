@@ -201,7 +201,7 @@ For tokens you can handle one by one, `useSyntaxTokens(code)` returns the lines 
 - **It's approximate.** The model is small: it misses some keywords (`new`) and can color a word in prose. Don't read validity from the colors.
 - **It reads one line at a time.** The later lines of a block comment, a docstring or a template literal are colored as code.
 - **It costs time per line.** Shaping a line of 60 characters took about 1.5 ms in Chromium and Firefox, and 30 ms in WebKit (Playwright's builds, on a Mac). So code past 40 lines is drawn in blocks of 10 with `content-visibility: auto`, and the ones off screen are never shaped.
-- **Lines past 2,000 characters** stay plain, as does a `<textarea>` past 20,000 characters.
+- **Lines past 2,000 characters** stay plain. The windowed view leaves only those lines plain; in the page, one of them leaves the whole snippet plain. So does a `<textarea>` past 20,000 characters.
 - **The font is 860 kB**, fetched once, only by a page that shows code. Until it arrives, the code shows in the page's mono font.
 
 Where that isn't enough, `engine` labels tokens and draws them as spans instead:

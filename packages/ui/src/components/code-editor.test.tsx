@@ -737,6 +737,14 @@ describe('which renderer', () => {
 });
 
 describe('both renderers', () => {
+  it('drop the colors when the language becomes a plain-text one', () => {
+    const { rerender } = render(<CodeEditor readOnly value="const a = 1;" engine="fallback" language="js" />);
+    expect(document.querySelector('.bl-tok')).not.toBeNull();
+    rerender(<CodeEditor readOnly value="const a = 1;" engine="fallback" language="text " />);
+    expect(document.querySelector('.bl-tok')).toBeNull();
+    expect(document.querySelector('[data-highlighter="none"]')?.textContent).toContain('const a = 1;');
+  });
+
   it('use the code font unless told otherwise', () => {
     for (const editor of [<CodeEditor readOnly value="const a = 1;" />, <CodeEditor readOnly windowed value="const a = 1;" />, <CodeEditor defaultValue="const a = 1;" />]) {
       const { unmount } = render(editor);
