@@ -1,5 +1,6 @@
 "use client"
 
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from "@brett_lamy/ui/lib/syntax-lexer"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Glyph } from "./glyph"
 import { Button } from "@ui-sdk/react/button"
@@ -104,7 +105,9 @@ export function SourceFileEditor({ reference, client, className, preview = true,
         </Button>
       </header>
       {error ? <pre className="gb-source-file-editor-error">{error}</pre> : null}
-      <Textarea value={content} onValueChange={setContent} disabled={status === "loading"} spellCheck={false} aria-label={`Edit ${reference.path}`} />
+      <div className="gb-source-file-editor-code" data-highlighter={fontHighlighter(content, null, FONT_MAX_FIELD_LENGTH)}>
+        <Textarea value={content} onValueChange={setContent} disabled={status === "loading"} spellCheck={false} aria-label={`Edit ${reference.path}`} />
+      </div>
       {preview ? <SourcePreview key={revision} reference={reference} client={client} /> : null}
     </section>
   )

@@ -1,6 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core"
 import { CodeBlock } from "@tiptap/extension-code-block"
-import { gpuHighlightPlugin } from "./gpu-highlight"
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from "@brett_lamy/ui/lib/syntax-lexer"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react"
 import { Button } from "@ui-sdk/react/button"
@@ -832,6 +832,7 @@ function DemoFilesEditor({ files, entry, onChange }: {
               Entry
             </FlagCheckbox>
           </div>
+          <div data-highlighter={fontHighlighter(f.content, null, FONT_MAX_FIELD_LENGTH)}>
           <Textarea
             className="gb-demo-file-code"
             value={f.content}
@@ -849,6 +850,7 @@ function DemoFilesEditor({ files, entry, onChange }: {
               requestAnimationFrame(() => el.setSelectionRange(a + 2, a + 2))
             }}
           />
+          </div>
         </TabsPanel>
       ))}
       {file ? null : (
@@ -1215,8 +1217,8 @@ function MathView({ node, updateAttributes, editor }: NodeViewProps) {
   return (
     <NodeViewWrapper className="gb-math docs-split-card docs-math-card" data-docstream-math="" contentEditable={false}>
       <div className="docs-split-grid">
-        <div className="docs-split-pane docs-split-source-pane">
-          <div className="docs-split-head">
+        <div className="docs-split-pane docs-split-source-pane" data-highlighter={fontHighlighter(formula, null, FONT_MAX_FIELD_LENGTH)}>
+          <div className="docs-split-head" data-code-aside="">
             <span className="docs-split-label">LaTeX</span>
           </div>
           {editor.isEditable ? (
@@ -1294,7 +1296,7 @@ function CodeView({ node, updateAttributes, editor }: NodeViewProps) {
               />
             ) : null}
           </div>
-          <pre className="docs-split-source">
+          <pre className="docs-split-source" data-highlighter={fontHighlighter(node.textContent)}>
             <NodeViewContent {...({ as: "code" } as object)} />
           </pre>
         </div>
@@ -1359,7 +1361,7 @@ function CodeView({ node, updateAttributes, editor }: NodeViewProps) {
           </>
         )}
       </div>
-      <pre className={node.attrs.lineNumbers ? "gb-code-numbered" : ""}>
+      <pre className={node.attrs.lineNumbers ? "gb-code-numbered" : ""} data-highlighter={fontHighlighter(node.textContent, node.attrs.language)}>
         <NodeViewContent {...({ as: "code" } as object)} />
       </pre>
     </NodeViewWrapper>
@@ -1382,9 +1384,6 @@ export const GbCodeBlock = CodeBlock.extend({
   },
   addNodeView() {
     return controlNodeView(CodeView)
-  },
-  addProseMirrorPlugins() {
-    return [...(this.parent?.() ?? []), gpuHighlightPlugin(this.name)]
   },
 })
 

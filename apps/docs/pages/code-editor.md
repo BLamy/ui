@@ -56,9 +56,9 @@ Windowed, it fills its parent when the parent has a height, and follows its cont
 | **⌘F** | Finds everything | Only sees what's rendered |
 | **Server rendering** | Yes | Measures itself first, so it's empty on the server |
 | **Size** | Up to the limits below | A megabyte on one line, half a million lines |
-| **Labels from** | gpu-lexer | A small lexer that can resume anywhere; a read-only text that fits the page, the page's own labels |
+| **Colors from** | The code font | The code font, on the rows on screen |
 
-The two label the same way: brackets, commas and semicolons stay plain, and capitalized words, type parameters (`T`) and built-in types (`string`, `number`…) are types, so a snippet in the page and the same file in an editor look alike, as do their line-number gutters (no rule after line numbers alone; a rule after gutters of your own). A read-only text drawn windowed (a source view, `windowed`) that would fit the page takes the page's labels outright.
+The same font colors both, a line at a time, so a snippet in the page and the same file in an editor look alike, as do their line-number gutters (no rule after line numbers alone; a rule after gutters of your own).
 
 You get the windowed renderer when it's editable, when a prop only it can honor is used, or when the text is too big to put in the page. Otherwise you get the page. `windowed` overrides that where it can: `windowed` on a read-only text always windows it, and `windowed={false}` keeps it in the page however big it is. It can't be `false` on an editor, or `true` on `variant="inline"`, and the types won't let you ask.
 
@@ -140,7 +140,7 @@ A file's own line ending, `\n` or `\r\n`, is kept in `value` and `getValue()`. A
 
 ## Snippets
 
-Read-only, small, and in the page, every character real: it's highlighted by [gpu-lexer](https://gpu-lexer.vercel.app/), a tiny WebGPU model that splits source into words, whitespace and symbols and labels each piece from its local and whole-file context. It needs no grammar or language setting (75+ languages, including mixed HTML, Vue and Svelte), and one lexer on one GPU device serves every block on the page.
+Read-only, small, and in the page, every character real: it's highlighted by [Geist Mono Highlight](https://geist-mono-highlight.vercel.app/), a color font with a tiny model in its shaping rules. The text stays plain text, and the font picks each word's color from the words around it. It needs no grammar, language setting or script, and works on a server's HTML as it is.
 
 ### File viewer
 
@@ -156,7 +156,7 @@ A filename header with a copy button, a line-number gutter, and a highlighted ra
 
 ### Showing a change
 
-`addedLines` and `removedLines` tint whole lines and add a `+` / `−` column. The code inside keeps its syntax colors. For a full unified diff with two gutters, lay out rows yourself with `useSyntaxTokens` (the [GitHub clone](https://blamy.github.io/ui/#/blocks) block's Files changed tab does this).
+`addedLines` and `removedLines` tint whole lines and add a `+` / `−` column. The code inside keeps its syntax colors. For a full unified diff with two gutters, lay out rows yourself and put `data-highlighter="font"` around each line's text (the [GitHub clone](https://blamy.github.io/ui/#/blocks) block's Files changed tab does this).
 
 {% demo src="code-editor/diff" %}
 
@@ -168,7 +168,7 @@ A filename header with a copy button, a line-number gutter, and a highlighted ra
 
 ### Theming
 
-Token colors are CSS classes (`bl-tok-keyword`, `bl-tok-string`, …) that read `--bl-syntax-*` custom properties, in both renderers. The defaults use `light-dark()`, so they follow `BLProvider`, the docs' `AppearanceProvider`, or any `color-scheme`. Override the properties on the block or on any ancestor. `appearance="light" | "dark"` forces one palette; `auto` (the default) follows the ambient one.
+The colors are the font's palette, a light and a dark one, chosen by `BLProvider`, the docs' `AppearanceProvider`, or any `color-scheme`. Name a palette of your own in a CSS rule, or pick one of the font's themes, with `--bl-syntax-*` properties on the block or on any ancestor (see [Theming](#theming)). `appearance="light" | "dark"` forces one palette; `auto` (the default) follows the ambient one.
 
 {% demo src="code-editor/custom-theme" %}
 
@@ -180,44 +180,82 @@ Pass children and `CodeEditor` becomes a root: `CodeEditorHeader`, `CodeEditorTi
 
 ### Your own layout
 
-`useSyntaxTokens(code)` returns the lines as token arrays. `SyntaxTokens` renders one line of them.
+Anywhere code is drawn, in a layout of yours or a `<textarea>`, put `data-highlighter="font"` on an element around it:
+
+```tsx
+<div data-highlighter={fontHighlighter(sql, 'sql', FONT_MAX_FIELD_LENGTH)}>
+  <textarea value={sql} onChange={…} />
+</div>
+```
+
+`fontHighlighter` and `FONT_MAX_FIELD_LENGTH` come from `lib/syntax-lexer`. It answers `none`, which leaves the text plain, for a plain-text language and for code too long for the font. For a short snippet of your own, write `data-highlighter="font"`.
+
+The code goes in an element inside the marked one. Mark what isn't code, such as line numbers, with `data-code-aside`. A color font ignores `color`, so dim code with `opacity`.
+
+For tokens you can handle one by one, `useSyntaxTokens(code)` returns the lines as token arrays. `SyntaxTokens` renders one line of them.
 
 {% demo src="code-editor/tokens-hook" %}
 
-### GPU mode and the fallback
+### The code font, and token engines
 
-Highlighting in the page runs on the GPU. The first block on a page loads gpu-lexer (about 28 KB), requests a WebGPU adapter, and compiles its pipelines. Every later block reuses that device and lexer.
+- **It's approximate.** The model is small: it misses some keywords (`new`) and can color a word in prose. Don't read validity from the colors.
+- **It reads one line at a time.** The later lines of a block comment, a docstring or a template literal are colored as code.
+- **It costs time per line.** Shaping a line of 60 characters took about 1.5 ms in Chromium and Firefox, and 30 ms in WebKit (Playwright's builds, on a Mac). So code past 40 lines is drawn in blocks of 10 with `content-visibility: auto`, and the ones off screen are never shaped.
+- **Lines past 2,000 characters** stay plain. The windowed view leaves only those lines plain; in the page, one of them leaves the whole snippet plain. So does a `<textarea>` past 20,000 characters.
+- **The font is 860 kB**, fetched once, only by a page that shows code. Until it arrives, the code shows in the page's mono font.
 
-- **No layout shift.** The block renders its plain text at once, in the final layout. The token colors swap in when the GPU answers, usually within a frame for small sources.
-- **Shared and queued.** Parse calls from every instance go through one FIFO queue, and identical sources share a single call. Results are cached by source text, so remounts, repeated snippets and switching tabs show colors on the first frame.
-- **Large files.** Sources over 64 KB are lexed in line-aligned pieces that stay under WebGPU's buffer limits. Files longer than 400 lines render in 200-line blocks with `content-visibility: auto`, so the browser skips layout and paint for blocks that are off screen.
-- **Streaming.** While a source grows, the lines that haven't changed keep their tokens until the new result arrives.
-- **Operators, not keywords.** gpu-lexer sometimes labels operators such as `=>`, `?.` and `??` (and some punctuation) as keywords. Those spans are re-cut before caching, so `=>`, `===`, `?.`, `??`, `&&`, `...`, `::` and `->` get the operator color. Brackets, commas, semicolons and a lone `.` or `:` stay plain, and words keep their label.
-
-Before the first lex, the page asks for a WebGPU adapter once and caches the answer. The `engine` prop decides what to do with it:
+Where that isn't enough, `engine` labels tokens and draws them as spans instead:
 
 | `engine` | Behavior |
 | --- | --- |
-| `'auto'` (default) | gpu-lexer on a hardware adapter (Metal, D3D12, Vulkan on a real GPU). If the only adapter is a software one (SwiftShader in headless CI, llvmpipe), there is no adapter, or the probe takes longer than 2.5 s, the fallback shows right away instead of waiting on a slow software GPU. |
-| `'gpu'` | gpu-lexer on any adapter, software included. It is slow on software adapters, and falls back only where WebGPU is missing. Windowed, this is what asks for gpu-lexer instead of the small lexer. |
-| `'fallback'` | Always the fallback, for tests or pages that must not use the GPU. |
+| `'font'` (default) | The code font. |
+| `'auto'` | [gpu-lexer](https://gpu-lexer.vercel.app/), a WebGPU model that reads the whole file, on a hardware adapter. If the only adapter is a software one, there is none, or the probe takes longer than 2.5 s, the small lexer, right away. |
+| `'gpu'` | gpu-lexer on any adapter, software included (slow there). Windowed, this is what asks for gpu-lexer instead of the small lexer. |
+| `'fallback'` | Always the small lexer: rules for the common languages, and a C-family default. |
 
-The fallback is a small lexer that only knows comments, strings, numbers, a shared keyword list, calls, capitalized types and operators. It is a stand-in, not a second highlighter.
+The font's palette, by entry. The light one is the font's Vercel theme with five colors a shade darker, so every color reads at 4.5:1 on every code surface:
+
+| Entry | Role | Light | Dark |
+| --- | --- | --- | --- |
+| 0 | comment | `#646464` | `#B5B5B5` |
+| 1 | string | `#267236` | `#62C073` |
+| 2 | number | `#0061C8` | `#52A8FF` |
+| 3 | keyword | `#BA2763` | `#F75F8F` |
+| 4 | type | `#BA2763` | `#F75F8F` |
+| 5 | function | `#7820BC` | `#BF7AF0` |
+| 6 | constant | `#0061C8` | `#52A8FF` |
+| 7 | text, operators | `#171717` | `#EDEDED` |
+
+```css title="theme.css"
+@font-palette-values --my-code-light {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0; /* 1 for the dark one */
+  override-colors: 1 #b45309, 3 #0f766e, 5 #1d4ed8;
+}
+
+:root {
+  --bl-syntax-palette-light: --my-code-light;
+  /* --bl-syntax-palette-dark: …; */
+}
+```
+
+gpu-lexer shows plain text until the GPU answers, usually within a frame. Its calls share one queue, and its results are cached by source text.
 
 {% demo src="code-editor/engines" %}
 
-Each `<pre>` (and inline `<code>`) reports what it shows in `data-highlighter`:
+Each `<pre>`, inline `<code>` and windowed view reports what it shows in `data-highlighter`:
 
 | Value | Meaning |
 | --- | --- |
+| `font` | Plain text, colored by the font. |
 | `pending` | Plain text, waiting for the adapter probe or the GPU. |
 | `gpu` | Tokens from gpu-lexer on WebGPU. |
-| `fallback` | No hardware WebGPU adapter (with `engine="auto"`), no WebGPU at all, or `engine="fallback"`. |
-| `none` | Not lexed: `language="text"` or `highlight={false}`. |
+| `fallback` | Tokens from the small lexer. |
+| `none` | Not highlighted: `language="text"`, `highlight={false}`, or a line past 2,000 characters. |
 
 An explicit `engine="gpu"` or `engine="fallback"` also sets `data-engine`. The windowed renderer reports `lexer` or `custom` instead of `gpu` or `fallback`.
 
-Tests should wait for `pending` to go away before taking a screenshot. In headless CI without a GPU, `auto` settles on the fallback within the probe, so this wait is short. The GPU visual tests run in full Chromium on macOS, whose Metal adapter is hardware, so `auto` uses gpu-lexer there. gpu-lexer's labels are the same from run to run, so the screenshots are too.
+Tests that take screenshots should wait for `document.fonts.ready`, and for `pending` to go away if you use a token engine.
 
 ## Source views
 
@@ -339,13 +377,15 @@ The ref has `getSelection`, `getSelectionText`, `setSelection`, `selectAll`, `fo
 
 {% demo src="code-editor/highlighting" %}
 
-Windowed, a small lexer labels the text at once, with the library's token colors. It's shaped for C-family and script languages, and tells a regular expression from a division, carries block comments and template literals across lines, and can start anywhere: a window in the middle of a megabyte line is labelled just as if the whole line had been. `highlight={null}` or `false` turns highlighting off, and so does a plain-text `language`.
+Windowed, the code font colors the rows on screen, as in the page. `highlight={null}` or `false` turns highlighting off, and so does a plain-text `language`.
 
-`highlight(text, lineIndex, context)` plugs in your own. It returns labelled pieces of the text, with a `type` from the library's token colors (`plain` for none) and a `className` if you want one, or a promise of them, and the text shows plain until the answer arrives. It's never given more than a window of a long line: `context.partial` says it's a window, `context.offset` where it starts, and `context.line` has the whole line if you need it. Keep the function stable, since a new one forgets everything it answered. `lexCodeLine(text)` is the default lexer on one line, for a highlighter that wants to start from it.
+`engine="fallback"` draws tokens from a small lexer instead. It's shaped for C-family and script languages, and tells a regular expression from a division, carries block comments and template literals across lines, and can start anywhere: a window in the middle of a megabyte line is labelled just as if the whole line had been. It's the one to pick when block comments have to stay comments past their first line.
+
+`highlight(text, lineIndex, context)` plugs in your own. It returns labelled pieces of the text, with a `type` from the library's token colors (`plain` for none) and a `className` if you want one, or a promise of them, and the text shows plain until the answer arrives. It's never given more than a window of a long line: `context.partial` says it's a window, `context.offset` where it starts, and `context.line` has the whole line if you need it. Keep the function stable, since a new one forgets everything it answered. `lexCodeLine(text)` is that small lexer on one line, for a highlighter that wants to start from it.
 
 If a frame has already spent 6 ms highlighting, the rest of its rows show plain and catch up in the next frame, so a slow highlighter can't hold up scrolling or typing.
 
-`engine="gpu"`, or `createGpuCodeHighlight()` for `highlight`, labels it with gpu-lexer instead, which labels any language. What a frame asks for goes as one text, so a screenful costs one trip to the GPU. Without a hardware adapter it falls back to [lexSyntax](https://blamy.github.io/ui/#/hooks-syntax-and-sessions)'s small lexer, or leaves the text plain if that fails. It's not the default because the answer arrives a frame later, its labels are less exact on minified code, and the default has to give the same picture on every machine.
+`engine="gpu"`, or `createGpuCodeHighlight()` for `highlight`, labels it with gpu-lexer instead, which labels any language. What a frame asks for goes as one text, so a screenful costs one trip to the GPU. Without a hardware adapter it falls back to [lexSyntax](https://blamy.github.io/ui/#/hooks-syntax-and-sessions)'s small lexer, or leaves the text plain if that fails. The answer arrives a frame later, and its labels are less exact on minified code.
 
 ```tsx
 const gpu = createGpuCodeHighlight()
@@ -387,7 +427,7 @@ The code is a list of lines, each announcing its place in the whole file with `a
 | `lineCount` / `getLine` | — | With `readOnly`: the source by index, from 0. `getLine` is called for what's on screen and by a pass over the file in slices. |
 | `contentKey` | — | Changes when `getLine`'s content does. Without it a new `getLine` means new content. |
 | `windowed` | automatic | Which renderer, where you have a choice. See [Two renderers](#two-renderers). |
-| `language` | — | `ts`, `tsx`, `json`, `bash`, … Shown as `data-language`. `text` / `plaintext` turns highlighting off. gpu-lexer works out the language itself. |
+| `language` | — | `ts`, `tsx`, `json`, `bash`, … Shown as `data-language`. `text` / `plaintext` turns highlighting off. The font reads any language. |
 | `variant` | `'default'` | `default`: a bordered card. `plain`: no chrome. `inline`: a `<code>` span. |
 | `title` | — | Header title, usually a filename. It also names the code for screen readers. |
 | `showCopy` | `false` | The one shorthand: a `CodeEditorCopyButton` in the header, or floating when there is no title. Compose the parts for anything else. |
@@ -399,10 +439,10 @@ The code is a list of lines, each announcing its place in the whole file with `a
 | `maxHeight` | — | Scroll past this height. |
 | `lineProps` | — | `(line) => HTMLAttributes`: extra attributes per line, such as `id` anchors or click handlers. Windowed, for lines on screen. |
 | `highlight` | `true` | `false` or `null` for plain text. A function labels the text itself, and means windowed. |
-| `engine` | `'auto'` | `auto` uses the GPU only on a hardware adapter. `gpu` uses it on software adapters too. `fallback` never uses it. |
+| `engine` | `'font'` | `font`: the code font. The others draw tokens: `auto` from the GPU on a hardware adapter, `gpu` on software adapters too, `fallback` from a small lexer. |
 | `tabSize` | `2` | Cells between tab stops. |
 | `lineHeight` | `20` windowed | Height of a line, in px. In the page it's 1.6 times the font unless you say. |
-| `appearance` | `'auto'` | `'auto' \| 'light' \| 'dark'`. `auto` follows the `AppearanceProvider` value, and otherwise the color scheme; `light` / `dark` force the token palette. |
+| `appearance` | `'auto'` | `'auto' \| 'light' \| 'dark'`. `auto` follows the `AppearanceProvider` value, and otherwise the color scheme; `light` / `dark` force the palette. |
 | `gutters` | `[]` | `CodeEditorGutter[]`, in order. Memoize it. |
 | `currentLine` / `currentColumn` | — | The line and column execution is on. |
 | `revealCurrentLine` | `true` | Keep the current line in view. `{ smooth: true }` animates it. |
@@ -461,7 +501,8 @@ The code is a list of lines, each announcing its place in the whole file with `a
 | `splitCodeLines(source)` | A source's lines, where JS engines count them. |
 | `splitEditorLines(text)` | A text's lines, as an editor counts them. |
 | `lineAfterEdit(line, change)` | Where a line number ends up after a change. |
-| `lexCodeLine(text)` | The default lexer on one line. |
+| `fontHighlighter(code, language?, maxLength?)` | `'font'` or `'none'`: the `data-highlighter` for code you lay out yourself. From `lib/syntax-lexer`. |
+| `lexCodeLine(text)` | The small lexer on one line. |
 | `createGpuCodeHighlight({ engine })` | A `highlight` that labels with gpu-lexer. |
 | `tooBigForPage(text)` | Whether a read-only text would be windowed. |
 
@@ -469,7 +510,11 @@ The code is a list of lines, each announcing its place in the whole file with `a
 
 | Property | Colors |
 | --- | --- |
-| `--bl-syntax-keyword`, `-type`, `-function`, `-string`, `-number`, `-constant`, `-operator`, `-comment` | Token colors, in both renderers. `--bl-syntax-comment-style` sets the comment font style (default `italic`). |
+| `--bl-syntax-palette-light`, `--bl-syntax-palette-dark` | A palette of your own, by the name of its `@font-palette-values` rule. |
+| `--bl-syntax-theme` | One of the font's themes: `1` Vercel (default), `2` Dracula, `3` One Dark, `4` Monokai, `5` Tokyo Night, `6` Mono, `0` no color. |
+| `--bl-syntax-depth` | `0` to `100` (default): how much weight tells roles apart. |
+| `--bl-syntax-font` | Another font family. One that colors nothing turns highlighting off. |
+| `--bl-syntax-keyword`, `-type`, `-function`, `-string`, `-number`, `-constant`, `-operator`, `-comment` | Token colors, for code drawn from tokens: an `engine` other than `font`, or a `highlight` function. `--bl-syntax-comment-style` sets the comment font style (default `italic`). |
 | `--bl-syntax-fg` | Plain text (default `--foreground`). |
 | `--bl-syntax-surface` | Block background and the sticky gutter (default `--card`; transparent for `plain`). |
 | `--bl-syntax-border`, `--bl-syntax-radius`, `--bl-syntax-header-bg` | Card chrome. |

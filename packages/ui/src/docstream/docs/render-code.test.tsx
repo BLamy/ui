@@ -6,8 +6,6 @@ import { GitbookStreamdown } from "../streamdown"
 import { CodeRenderContext, type CodeBlockRenderer } from "./code-render"
 import { MarkdownContent } from "./DocsRenderer"
 
-vi.mock("gpu-lexer", () => ({ parse: () => Promise.reject(new Error("WebGPU unavailable")) }))
-
 const FENCE = '```ts title="tray.ts"\nexport const tray = 1\n```'
 const TABS = '{% tabs %}\n{% tab title="npm" %}\n```bash\nnpm i docstream\n```\n{% endtab %}\n{% tab title="pnpm" %}\n```bash\npnpm add docstream\n```\n{% endtab %}\n{% endtabs %}'
 
@@ -26,7 +24,7 @@ describe("renderCode", () => {
     expect(html).toContain('<figure data-host-code="ts" data-placement="block" title="tray.ts">')
     // The host's figure replaces docstream's chrome; the highlighted code inside it is docstream's.
     expect(html).not.toContain("docs-code-header")
-    expect(html).toContain('<span class="docs-tok docs-tok-keyword">export</span>')
+    expect(html).toContain('<code data-highlighter="font"><span class="docs-code-line"><span class="docs-code-lineno" data-code-aside="">1</span><span>export const tray = 1</span></span></code>')
   })
 
   it("falls back to docstream's rendering when it returns null or undefined", () => {

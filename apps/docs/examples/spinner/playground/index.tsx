@@ -70,7 +70,7 @@ export default function Playground() {
         </label>
       </div>
 
-      <pre className="m-0 overflow-x-auto rounded-ctl bg-secondary px-3 py-2 text-footnote text-foreground">{`<Spinner ${props.join(' ')} />`}</pre>
+      <pre data-highlighter="font" className="m-0 overflow-x-auto rounded-ctl bg-secondary px-3 py-2 text-footnote text-foreground"><span>{`<Spinner ${props.join(' ')} />`}</span></pre>
     </div>
   )
 }

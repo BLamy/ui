@@ -366,7 +366,6 @@ a:not(:where([data-bl-site] *)):hover {
 .dk-md .docs-react-demo-code-body,
 .dk-md .docs-react-demo-code-body code {
   font-size: 12.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 /* Same leak inside live examples: a CodeEditor block rendered in a demo is a <pre> under the page's
    `.wb-md`, and the dark MarkdownView code background (re-emitted by the registry sheet, after ui's) beat

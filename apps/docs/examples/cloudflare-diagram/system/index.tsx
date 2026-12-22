@@ -51,7 +51,7 @@ export default function System() {
         <CloudflareDiagram editable services={system.services} edges={system.edges} onDataChange={change} aria-label="A file upload, as a system" />
       </div>
       <div className="flex flex-col gap-2 border-t border-border p-3 text-footnote text-foreground">
-        <Textarea aria-label="The system, as JSON" data-demo-json rows={6} value={text} onValueChange={setText} className="font-mono" />
+        <div data-highlighter="font"><Textarea aria-label="The system, as JSON" data-demo-json rows={6} value={text} onValueChange={setText} /></div>
         <div><Button data-demo-load variant="secondary" size="sm" onClick={load}>Load this</Button></div>
         {loaded.length ? (
           <ul data-demo-load-issues className="m-0 flex list-none flex-col gap-1 p-0">

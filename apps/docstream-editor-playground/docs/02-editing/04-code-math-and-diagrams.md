@@ -31,7 +31,7 @@ export function greet(name: string): string {
 
 - **Attributes you don't touch are kept as written**, including `collapsedCodeLines`, `expandedCodeLines` and an explicit `lineNumbers="false"`. The legacy `{% code title="…" %}` wrapper keeps its wrapper.
 - **Fence spelling is kept**: backticks vs tildes, fence length, and longer outer fences around nested ones.
-- **Syntax highlighting** comes from [gpu-lexer](https://gpu-lexer.vercel.app/), the language-agnostic WebGPU lexer docstream's renderer uses, so the editor and the page agree. It loads on the first code block. It is cached by block text, and it re-highlights in the background as you type. Without WebGPU, code stays plain text and is still fully editable.
+- **Syntax highlighting** comes from the font, [Geist Mono Highlight](https://geist-mono-highlight.vercel.app/), as in docstream's renderer, so the editor and the page agree. The code is plain text with no decorations, and the colors follow each keystroke.
 
 For how fences render on the published page (copy buttons, collapsing, the full attribute list), see docstream's [Code](https://blamy.github.io/docstream/#/writing/code) page.
 

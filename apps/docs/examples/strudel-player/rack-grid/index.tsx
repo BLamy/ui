@@ -38,7 +38,7 @@ export default function Grid() {
     <div style={{ width: '100%', display: 'grid', gap: 12 }}>
       <Button variant="secondary" onClick={toggle} style={{ justifySelf: 'start' }}>{playing ? 'Stop' : 'Play'}</Button>
       <StrudelRack value={code} onValueChange={setCode} onPlayableChange={setPlayable} defaultVariant="grid" />
-      <pre style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap' }}>{code}</pre>
+      <pre data-highlighter="font" style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap' }}><span>{code}</span></pre>
     </div>
   )
 }

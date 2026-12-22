@@ -27,8 +27,33 @@ type Label = Exclude<CodeTokenType, 'plain'>;
 export const FALLBACK_MAX_LENGTH = 64 * 1024;
 
 /** Languages that are never colored. */
-/** Languages that are never lexed. */
 export const PLAIN_LANGUAGES = new Set(['text', 'txt', 'plain', 'plaintext', 'none', 'nohighlight', 'output', 'log']);
+
+/** Lines longer than this are left plain by the font: it reads a line whole, and one this long takes tens of milliseconds. */
+export const FONT_MAX_LINE_LENGTH = 2000;
+
+/** For a <textarea>, which a browser shapes whole, off-screen lines too: past this many characters it's left plain. */
+export const FONT_MAX_FIELD_LENGTH = 20_000;
+
+/** What colors `code` drawn as plain text, for `data-highlighter`: the code font (docstream/code-font.css), which needs no
+    language and no tokens, or `none` for a plain-text language or a line too long for it. `maxLength` caps the whole text (`FONT_MAX_FIELD_LENGTH` for a <textarea>). */
+export function fontHighlighter(code: string, language?: string | null, maxLength = Infinity): 'font' | 'none' {
+  if (code.length > maxLength) return 'none';
+  if (familyOf(language) === 'plain') return 'none';
+  for (let start = 0; start + FONT_MAX_LINE_LENGTH < code.length; ) {
+    const end = code.indexOf('\n', start);
+    if ((end < 0 ? code.length : end) - start > FONT_MAX_LINE_LENGTH) return 'none';
+    if (end < 0) break;
+    start = end + 1;
+  }
+  return 'font';
+}
+
+/** Lines to a block of code the browser can skip while it's off screen (`bl-code-chunk`). Small, because one coming into view is
+    shaped at once. */
+export const CODE_CHUNK_LINES = 10;
+/** Code with more lines than this is drawn in those blocks. */
+export const CODE_CHUNK_FROM = 40;
 
 type Family = 'js' | 'json' | 'css' | 'html' | 'bash' | 'python' | 'sql' | 'md' | 'yaml' | 'generic' | 'plain';
 

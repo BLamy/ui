@@ -55,8 +55,8 @@ export default function CollapsibleRail() {
               <SidebarTrigger shortcut="mod+b" />
               <strong className="text-footnote text-foreground">{panel}</strong>
             </header>
-            <pre className="m-0 p-4 font-mono text-caption leading-relaxed text-muted-foreground">
-              {'export function App() {\n  return <Sidebar variant="rail" />\n}'}
+            <pre data-highlighter="font" className="m-0 p-4 text-caption leading-relaxed text-muted-foreground">
+              <span>{'export function App() {\n  return <Sidebar variant="rail" />\n}'}</span>
             </pre>
           </SidebarInset>
         </SidebarProvider>

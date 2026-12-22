@@ -439,8 +439,9 @@ test.describe('line counts changing', () => {
     expect((await changes(page)).at(-1)).toMatchObject({ reason: 'newline', from: { line: 3, column: 0 }, to: { line: 3, column: 0 }, newTo: { line: 4, column: 0 } });
   });
 
+  // The token engines only: the code font reads a line at a time.
   test('colors follow a comment opened and closed above', async ({ page }) => {
-    await open(page);
+    await open(page, 'engine=fallback');
     const tokens = (line) => page.locator(`[data-slot="code-editor-line"][data-line="${line}"] .bl-tok-comment`).count();
     await expect.poll(() => tokens(3)).toBe(0);
     await caretAt(page, 1, 0);

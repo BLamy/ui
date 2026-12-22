@@ -33,6 +33,19 @@ export default defineConfig(() => ({
     }),
     // The bl-theme ships as plain CSS (`@brett_lamy/ui/theme.css`), copied as is.
     { name: 'bl-theme-css', closeBundle: () => copyFileSync(path.join(import.meta.dirname, 'src/theme.css'), path.join(import.meta.dirname, 'dist/theme.css')) },
+    // A library build puts every asset in the stylesheet as base64. The code font is 860 kB and fetched only where there is code,
+    // so index.css links the one copy the package has, beside docstream's sheets (scripts/build-docstream.mjs).
+    {
+      name: 'bl-code-font',
+      enforce: 'post' as const,
+      generateBundle(_: unknown, bundle: Record<string, { type: string; source?: string | Uint8Array }>) {
+        for (const file of Object.values(bundle)) {
+          if (file.type !== 'asset' || typeof file.source !== 'string' || !file.source.includes('Geist Mono Highlight')) continue;
+          file.source = file.source.replace(/url\(["']?data:font\/woff2;base64,[^)]*\)/g, 'url("./docstream/fonts/GeistMonoHighlight.woff2")');
+          if (!file.source.includes('./docstream/fonts/GeistMonoHighlight.woff2')) throw new Error('bl-code-font: index.css has no link to the code font');
+        }
+      },
+    },
     // The Tailscale router's service worker ships as a plain script (`@brett_lamy/ui/tailscale-sw.js`) to copy into public/.
     {
       name: 'bl-tailscale-sw',

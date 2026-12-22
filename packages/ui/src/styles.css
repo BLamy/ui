@@ -11,6 +11,8 @@
    utility, so a host restyles the editor with plain classes — no !important. Imported here rather than from
    JavaScript: an unlayered copy anywhere would outrank every layer. */
 @import "./docstream-editor/styles.css" layer(components.bl-editor);
+/* Syntax highlighting (the font, its palettes, `data-highlighter="font"`), above the editor's sheet and under every utility. */
+@import "./docstream/code-font.css" layer(components);
 /* wterm's sheet, for the same reason: Terminal themes it from its recipe, with wterm's custom properties and plain classes. */
 @import "@wterm/dom/css" layer(components.bl-terminal);
 @source "./";
@@ -864,19 +866,20 @@ input:where([data-slot] *,[data-slot]):where(:not(.gb *))::placeholder{color:var
 [data-slot="composer"][data-collapsed="fab"]:has([data-folded])>[data-slot="composer-stack"]>[data-slot="composer-bump"]{height:0;min-height:0;margin-block:0;padding-block:0;border-width:0;opacity:0;overflow:hidden;pointer-events:none;transition:opacity .1s ease}
 @media (prefers-reduced-motion:reduce){[data-slot="composer-card"],[data-slot="composer-card-body"]>*,[data-slot="composer-card"]>[data-slot="composer-fab"],[data-slot="composer-stack"]>[data-slot="composer-bump"]{transition:none!important}}
 
-/* ══ CodeEditor — gpu-lexer token colors and the code block. Every color reads a --bl-syntax-* property
-   first (set it on any ancestor to retheme); the defaults follow the color scheme via light-dark(). Layered, so
+/* ══ CodeEditor — the code block, and token colors. Code is colored by its font (docstream/code-font.css). The
+   bl-tok-* classes color what is drawn from tokens: a `highlight` function's, the lexers', a value inspector's. Each reads a
+   --bl-syntax-* property first (set it on any ancestor to retheme); the defaults are the font's own colors, by color scheme. Layered, so
    className utilities win. ══ */
 @keyframes blCodeCaret{0%,100%{opacity:1}50%{opacity:0}}
 @layer components{
-.bl-tok-keyword{color:var(--bl-syntax-keyword,light-dark(#8839C4,#C792EA))}
-.bl-tok-type{color:var(--bl-syntax-type,light-dark(#975300,#FFCB6B))}
-.bl-tok-function{color:var(--bl-syntax-function,light-dark(#2E5AD2,#82AAFF))}
-.bl-tok-string{color:var(--bl-syntax-string,light-dark(#0F732E,#A5D6A7))}
-.bl-tok-number{color:var(--bl-syntax-number,light-dark(#B73600,#F78C6C))}
-.bl-tok-constant{color:var(--bl-syntax-constant,light-dark(#C11F39,#F07178))}
-.bl-tok-operator{color:var(--bl-syntax-operator,light-dark(#006D80,#89DDFF))}
-.bl-tok-comment{color:var(--bl-syntax-comment,light-dark(#63636E,#9393A1));font-style:var(--bl-syntax-comment-style,italic)}
+.bl-tok-keyword{color:var(--bl-syntax-keyword,light-dark(#BA2763,#F75F8F))}
+.bl-tok-type{color:var(--bl-syntax-type,light-dark(#BA2763,#F75F8F))}
+.bl-tok-function{color:var(--bl-syntax-function,light-dark(#7820BC,#BF7AF0))}
+.bl-tok-string{color:var(--bl-syntax-string,light-dark(#267236,#62C073))}
+.bl-tok-number{color:var(--bl-syntax-number,light-dark(#0061C8,#52A8FF))}
+.bl-tok-constant{color:var(--bl-syntax-constant,light-dark(#0061C8,#52A8FF))}
+.bl-tok-operator{color:var(--bl-syntax-operator,light-dark(#171717,#EDEDED))}
+.bl-tok-comment{color:var(--bl-syntax-comment,light-dark(#646464,#B5B5B5));font-style:var(--bl-syntax-comment-style,italic)}
 .bl-syntax{--_bl-syn-surface:var(--bl-syntax-surface,var(--card));position:relative;min-width:0;color:var(--bl-syntax-fg,var(--foreground))}
 .bl-syntax-card{box-sizing:border-box;border:1px solid var(--bl-syntax-border,var(--border));border-radius:var(--bl-syntax-radius,12px);background:var(--_bl-syn-surface);overflow:hidden}
 .bl-syntax-card>.bl-syntax-pre{border-radius:inherit}
@@ -886,7 +889,6 @@ input:where([data-slot] *,[data-slot]):where(:not(.gb *))::placeholder{color:var
 .bl-syntax-pre:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
 .bl-syntax-code{display:block;width:max-content;min-width:100%;font:inherit;color:inherit;background:none;padding:0;border-radius:0}
 .bl-syntax-pre[data-wrap] .bl-syntax-code{width:auto}
-.bl-syntax-chunk{display:block;content-visibility:auto}
 .bl-syntax-line{--_bl-syn-line:transparent;display:flex;background:var(--_bl-syn-line)}
 .bl-syntax-line[data-highlighted]{--_bl-syn-line:var(--bl-syntax-highlight,color-mix(in srgb,var(--primary) 13%,transparent))}
 .bl-syntax-line[data-highlighted]>:first-child{box-shadow:inset 3px 0 var(--bl-syntax-highlight-bar,var(--primary))}

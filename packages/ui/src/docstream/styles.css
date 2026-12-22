@@ -4,6 +4,7 @@
 @layer ui-sdk;
 
 @import "./tokens.css";
+@import "./code-font.css";
 @import "./docs/properties.css";
 @import "./docs/tasks.css";
 @import "./site/site.css";
@@ -1953,17 +1954,17 @@ details[open] > .docstream-tui__source-trigger .docstream-tui__caret {
   display: block;
 }
 
-/* Syntax tokens (HighlightedCode). The kit's one syntax palette: each color reads --docs-tok-*, then CodeEditor's
-   --bl-syntax-*, then the defaults (Palenight on dark color-schemes, same-hue colors on light ones), every one AA
+/* Token colors, for a host that draws code from tokens of its own (docstream's code is colored by its font,
+   code-font.css, in the same colors). Each reads --docs-tok-*, then CodeEditor's --bl-syntax-*, then the defaults, every one AA
    (4.5:1) on the code surfaces of its scheme, tinted lines included. Override either property to retheme. */
-.docs-tok-keyword { color: var(--docs-tok-keyword, var(--bl-syntax-keyword, light-dark(#8839C4, #C792EA))); }
-.docs-tok-type { color: var(--docs-tok-type, var(--bl-syntax-type, light-dark(#975300, #FFCB6B))); }
-.docs-tok-function { color: var(--docs-tok-function, var(--bl-syntax-function, light-dark(#2E5AD2, #82AAFF))); }
-.docs-tok-string { color: var(--docs-tok-string, var(--bl-syntax-string, light-dark(#0F732E, #A5D6A7))); }
-.docs-tok-number { color: var(--docs-tok-number, var(--bl-syntax-number, light-dark(#B73600, #F78C6C))); }
-.docs-tok-constant { color: var(--docs-tok-constant, var(--bl-syntax-constant, light-dark(#C11F39, #F07178))); }
-.docs-tok-operator { color: var(--docs-tok-operator, var(--bl-syntax-operator, light-dark(#006D80, #89DDFF))); }
-.docs-tok-comment { color: var(--docs-tok-comment, var(--bl-syntax-comment, light-dark(#63636E, #9393A1))); font-style: italic; }
+.docs-tok-keyword { color: var(--docs-tok-keyword, var(--bl-syntax-keyword, light-dark(#BA2763, #F75F8F))); }
+.docs-tok-type { color: var(--docs-tok-type, var(--bl-syntax-type, light-dark(#BA2763, #F75F8F))); }
+.docs-tok-function { color: var(--docs-tok-function, var(--bl-syntax-function, light-dark(#7820BC, #BF7AF0))); }
+.docs-tok-string { color: var(--docs-tok-string, var(--bl-syntax-string, light-dark(#267236, #62C073))); }
+.docs-tok-number { color: var(--docs-tok-number, var(--bl-syntax-number, light-dark(#0061C8, #52A8FF))); }
+.docs-tok-constant { color: var(--docs-tok-constant, var(--bl-syntax-constant, light-dark(#0061C8, #52A8FF))); }
+.docs-tok-operator { color: var(--docs-tok-operator, var(--bl-syntax-operator, light-dark(#171717, #EDEDED))); }
+.docs-tok-comment { color: var(--docs-tok-comment, var(--bl-syntax-comment, light-dark(#646464, #B5B5B5))); font-style: italic; }
 
 .docs-code-line {
   display: flex;

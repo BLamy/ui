@@ -25,15 +25,27 @@ const modEnter = () => {
 const HISTORY = ['select 2', 'select 1'];
 
 describe('SqlConsoleEditor', () => {
-  it('is a named textarea over a highlighted copy of its text, and reports typing with its reason', () => {
+  it('is a named textarea whose text the code font colors, and reports typing with its reason', () => {
     const onValueChange = vi.fn();
     render(<SqlConsoleEditor onValueChange={onValueChange} />);
     expect(area().tagName).toBe('TEXTAREA');
     type('select 1');
     expect(area().value).toBe('select 1');
     expect(onValueChange).toHaveBeenLastCalledWith('select 1', expect.objectContaining({ reason: 'input-change' }));
-    expect(document.querySelector('[data-slot=sql-console-editor-highlight]')?.textContent).toBe('select 1\n');
-    expect(document.querySelector('[data-slot=sql-console-editor-highlight]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(area().closest<HTMLElement>('[data-highlighter]')?.dataset.highlighter).toBe('font');
+    expect(area().className).not.toContain('text-transparent');
+    expect(document.querySelector('[data-slot=sql-console-editor-highlight]')).toBeNull();
+  });
+
+  it('colors a script too long for the font from tokens, on a copy under the textarea', () => {
+    const long = `select 1;\n${'-- padding\n'.repeat(2_000)}`;
+    render(<SqlConsoleEditor defaultValue={long} />);
+    expect(area().closest<HTMLElement>('[data-highlighter]')?.dataset.highlighter).toBe('lexer');
+    expect(area().className).toContain('text-transparent');
+    const copy = document.querySelector('[data-slot=sql-console-editor-highlight]')!;
+    expect(copy.textContent).toBe(`${long}\n`);
+    expect(copy.getAttribute('aria-hidden')).toBe('true');
+    expect(copy.querySelector('.bl-tok-keyword')?.textContent).toBe('select');
   });
 
   it('the submit shortcut runs everything, or the selection; Enter alone adds a line', () => {

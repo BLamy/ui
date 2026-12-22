@@ -88,7 +88,7 @@ const meta: Meta<CodeEditorProps> = {
   argTypes: {
     variant: { control: 'inline-radio', options: ['default', 'plain', 'inline'] },
     wrap: { control: 'boolean' },
-    engine: { control: 'inline-radio', options: ['auto', 'gpu', 'fallback'] },
+    engine: { control: 'inline-radio', options: ['font', 'auto', 'gpu', 'fallback'] },
   },
   decorators: [(Story, { parameters }) => <Panel dark={!!parameters.dark} w={640}><Story /></Panel>],
 };

@@ -1,90 +1,44 @@
-import { useEffect, useMemo, useState } from "react"
-import { fallbackSpans } from "@brett_lamy/ui/lib/syntax-lexer"
-import { lexSyntax, peekSyntax } from "@brett_lamy/ui/lib/syntax"
+import type { CSSProperties } from "react"
+import { CODE_CHUNK_FROM, CODE_CHUNK_LINES, fontHighlighter } from "@brett_lamy/ui/lib/syntax-lexer"
 
-type Span = {
-  type: "plain" | "comment" | "string" | "number" | "keyword" | "type" | "function" | "constant" | "operator"
-  start: number
-  end: number
-}
+/* Code is colored by its font, Geist Mono Highlight (../code-font.css), so this renders the text and nothing else: the same on a
+   server, in every browser, for any language, with no script. `data-highlighter` on the <code> says which: "font", or "none" for a
+   plain-text language or a line too long for the font.
 
-/* Token colors live in styles.css (`.docs-tok-*`) and follow the host's color-scheme, so code reads on
-   light and dark backgrounds alike. Hosts can retheme via the --docs-tok-* custom properties.
-
-   Two lexers, one vocabulary. The synchronous fallback (the kit's lib/syntax-lexer, which CodeEditor uses too) colors the code at once, on the
-   server too, so a fence is never plain where WebGPU is missing (Safari, Firefox, headless browsers, insecure
-   contexts), only software-rendered, or gpu-lexer fails. gpu-lexer runs through the kit's lib/syntax, CodeEditor's
-   driver: one queue for every fence on the page (gpu-lexer reuses its buffers, so its calls must not overlap), the
-   adapter probe and one cache. When it resolves with the GPU's spans, they replace the fallback's.
-   `data-highlighter` on the <code> says which drew it: "gpu", "fallback" or "none". */
-
-function escapeHtml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-}
-
-function spansToHtml(code: string, spans: readonly Span[]) {
-  let cursor = 0
-  let html = ""
-  for (const span of spans) {
-    const start = Math.max(span.start, cursor)
-    const end = Math.min(span.end, code.length)
-    if (end <= start) continue
-    html += escapeHtml(code.slice(cursor, start))
-    const text = escapeHtml(code.slice(start, end))
-    html += span.type === "plain" ? text : `<span class="docs-tok docs-tok-${span.type}">${text}</span>`
-    cursor = end
-  }
-  return html + escapeHtml(code.slice(cursor))
-}
-
-/** The spans that fall on one line, cut to it (a block comment or a template string spans several). */
-function lineSpans(spans: readonly Span[], start: number, end: number): Span[] {
-  const out: Span[] = []
-  for (const span of spans) {
-    if (span.end <= start || span.start >= end) continue
-    out.push({ type: span.type, start: Math.max(span.start, start) - start, end: Math.min(span.end, end) - start })
-  }
-  return out
-}
+   Long code is drawn in blocks of a few lines that the browser skips while they're off screen, since shaping a line is what
+   costs. The text is still all there, for find, selection and copying. */
 
 export function HighlightedCode({ code, language, lineNumbers = false }: {
   code: string
   language: string | null
   lineNumbers?: boolean
 }) {
-  const lines = useMemo(() => code.split("\n"), [code])
-  const fallback = useMemo<Span[]>(() => fallbackSpans(code, language), [code, language])
-  const [gpu, setGpu] = useState<{ code: string; spans: Span[] } | null>(null)
+  const lines = code.split("\n")
+  const highlighter = fontHighlighter(code, language)
+  // The text of [from, to), each line with the line break after it, but for the code's last.
+  const text = (from: number, to: number) => lines.slice(from, to).join("\n") + (to < lines.length ? "\n" : "")
+  const draw = (from: number, to: number) => lineNumbers
+    ? lines.slice(from, to).map((line, i) => (
+        <span key={from + i} className="docs-code-line">
+          <span className="docs-code-lineno" data-code-aside="">{from + i + 1}</span>
+          <span>{line}</span>
+        </span>
+      ))
+    : text(from, to)
 
-  useEffect(() => {
-    let cancelled = false
-    // Without hardware WebGPU the result is the fallback's, already shown.
-    void lexSyntax(code, "auto", language).then((result) => {
-      if (!cancelled && result.highlighter === "gpu" && result.spans.length) setGpu({ code, spans: result.spans })
-    })
-    return () => { cancelled = true }
-  }, [code, language])
-
-  const cached = peekSyntax(code)
-  const fromGpu = gpu && gpu.code === code ? gpu.spans : cached?.highlighter === "gpu" ? cached.spans : null
-  const spans = fromGpu ?? fallback
-  const highlighter = fromGpu ? "gpu" : spans.length ? "fallback" : "none"
-  const html = useMemo(() => spans.length ? spansToHtml(code, spans) : null, [code, spans])
-  if (!lineNumbers) {
-    return html === null
-      ? <code data-highlighter={highlighter}>{code}</code>
-      : <code data-highlighter={highlighter} dangerouslySetInnerHTML={{ __html: html }} />
+  if (lines.length <= CODE_CHUNK_FROM) {
+    return <code data-highlighter={highlighter}>{lineNumbers ? draw(0, lines.length) : <span>{draw(0, lines.length)}</span>}</code>
   }
-
-  let start = 0
-  return <code data-highlighter={highlighter}>{lines.map((line, index) => {
-    const from = start
-    start += line.length + 1
-    const cut = spans.length ? lineSpans(spans, from, from + line.length) : []
-    const lineHtml = cut.length ? spansToHtml(line, cut) : null
-    return <span key={index} className="docs-code-line">
-      <span className="docs-code-lineno">{index + 1}</span>
-      {lineHtml === null ? <span>{line}</span> : <span dangerouslySetInnerHTML={{ __html: lineHtml }} />}
-    </span>
-  })}</code>
+  // A skipped block has no width of its own: each says the longest line's, so the scroll width doesn't jump.
+  const longest = lines.reduce((n, line) => Math.max(n, line.length), 0)
+  const starts = Array.from({ length: Math.ceil(lines.length / CODE_CHUNK_LINES) }, (_, i) => i * CODE_CHUNK_LINES)
+  return (
+    <code data-highlighter={highlighter}>
+      {starts.map((from) => {
+        const to = Math.min(lines.length, from + CODE_CHUNK_LINES)
+        const style: CSSProperties = { containIntrinsicBlockSize: `auto calc(${to - from} * 1lh)`, containIntrinsicInlineSize: `${longest}ch` }
+        return <span key={from} className="bl-code-chunk" style={style}>{draw(from, to)}</span>
+      })}
+    </code>
+  )
 }

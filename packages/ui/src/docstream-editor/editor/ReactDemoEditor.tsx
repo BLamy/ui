@@ -1,5 +1,6 @@
 "use client"
 
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from "@brett_lamy/ui/lib/syntax-lexer"
 import { useEffect, useState } from "react"
 import { Glyph } from "./glyph"
 import { Button } from "@ui-sdk/react/button"
@@ -100,6 +101,7 @@ export function ReactDemoEditor({
           </Button>
         )}
       </div>
+      <div className="gb-react-demo-code" data-highlighter={fontHighlighter(selectedFile ? draftFiles[selectedFile] ?? "" : "", null, FONT_MAX_FIELD_LENGTH)}>
       <Textarea
         className="gb-react-demo-textarea"
         value={selectedFile ? draftFiles[selectedFile] ?? "" : ""}
@@ -108,6 +110,7 @@ export function ReactDemoEditor({
         disabled={!selectedFile}
         aria-label={selectedFile ? `Edit ${selectedFile}` : "No file selected"}
       />
+      </div>
     </>
   )
 

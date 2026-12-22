@@ -144,7 +144,7 @@ export default function CloudflareStudio({ initial = EXAMPLE, storageKey = 'clou
                     {file.needs.map((need, i) => <li key={i}>{need}</li>)}
                   </ul>
                 ) : null}
-                <pre data-slot="cloudflare-studio-file-text" className="bl-scroll m-0 max-h-60 overflow-auto rounded-ctl bg-secondary p-2 font-mono text-caption">{file.text}</pre>
+                <pre data-slot="cloudflare-studio-file-text" data-highlighter="font" className="bl-scroll m-0 max-h-60 overflow-auto rounded-ctl bg-secondary p-2 text-caption"><span>{file.text}</span></pre>
               </section>
             ))}
           </DialogBody>

@@ -42,7 +42,7 @@ export default function Wrangler() {
         <CloudflareDiagram editable services={system.services} edges={system.edges} onDataChange={setSystem} aria-label="A Worker's config, as a system" />
       </div>
       <div className="flex flex-col gap-2 border-t border-border p-3 text-footnote text-foreground">
-        <Textarea aria-label="wrangler.jsonc" data-demo-config rows={9} value={text} onValueChange={setText} className="font-mono" />
+        <div data-highlighter="font"><Textarea aria-label="wrangler.jsonc" data-demo-config rows={9} value={text} onValueChange={setText} /></div>
         <div className="flex gap-2">
           <Button data-demo-read variant="secondary" size="sm" onClick={() => setSystem(asSystem(text))}>Read the file</Button>
           <Button data-demo-write variant="secondary" size="sm" disabled={!compared.ok} onClick={write}>Write to the file</Button>

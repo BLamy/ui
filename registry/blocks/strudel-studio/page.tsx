@@ -10,6 +10,7 @@ import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { playStrudel, stopStrudel, updateStrudel } from '@/components/ui/strudel-player';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import { Icon } from '@/lib/icon';
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from '@/lib/syntax-lexer';
 import { BLProvider } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { parseStrudel, StrudelRack, StrudelSyntaxError, type StrudelSong } from '@brett_lamy/ui/docstream/strudel/rack';
@@ -135,14 +136,14 @@ export default function StrudelStudio({ defaultSong = 'night-drive' }: StrudelSt
               <TabsTab value="code">Code</TabsTab>
               <TabsTab value="tree">Syntax tree</TabsTab>
             </TabsList>
-            <TabsPanel value="code" className="min-h-0">
+            <TabsPanel value="code" data-highlighter={fontHighlighter(code, null, FONT_MAX_FIELD_LENGTH)} className="min-h-0">
               <Textarea
                 aria-label="Strudel code"
                 spellCheck={false}
                 wrap="off"
                 value={code}
                 onValueChange={setCode}
-                className="h-full min-h-[320px] w-full resize-none rounded-lg border border-white/10 bg-black/60 p-3 font-mono text-xs leading-relaxed text-success outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-full min-h-[320px] w-full resize-none rounded-lg border border-white/10 bg-black/60 p-3 text-xs leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </TabsPanel>
             <TabsPanel value="tree" className="max-h-[560px] overflow-auto rounded-lg border border-white/10 p-2">

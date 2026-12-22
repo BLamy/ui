@@ -10,14 +10,6 @@ import type { ReplayPreviewHandle } from "./ReplayPreview"
 import type { ReplayStageHandle, ReplayStageProps } from "./stage-types"
 
 
-// gpu-lexer needs WebGPU: a stand-in that marks `const` a keyword and identifiers before "(" functions, behind a probe
-// (the kit's lib/webgpu, which lib/syntax asks first) that finds a hardware adapter.
-vi.mock("@/lib/webgpu", () => ({ navigatorGpu: () => ({}), probeWebGPU: async () => "hardware", webgpuProbeResult: () => "hardware" }))
-vi.mock("gpu-lexer", () => ({
-  parse: async (code: string) =>
-    [...code.matchAll(/\bconst\b|\w+(?=\()/g)].map((m) => ({ type: m[0] === "const" ? "keyword" : "function", start: m.index!, end: m.index! + m[0].length })),
-}))
-
 // The rrweb stage is a lazy boundary around a real Replayer, which needs a browser. Swap it for a stub
 // that reports ready and records the calls the player chrome makes.
 const stage = vi.hoisted(() => ({
@@ -376,16 +368,16 @@ describe("player behaviour", () => {
     expect(props().speed).toBe(1)
   })
 
-  it("Sources lines are syntax-highlighted, lexed as one excerpt", async () => {
+  it("Sources lines are colored by the code font, their numbers are not", async () => {
     const evidence = {
       sources: [{ path: "src/checkout.ts", lines: [{ line: 87, text: "const total = res.total" }, { line: 88, text: "applyPromo(total)" }] }],
     }
     const el = await mount(<ReplayPreview events={replayDemoEvents} mounted evidence={evidence} defaultDevtoolsTab="sources" />)
     await act(async () => {})
-    const tokens = (line: number) =>
-      [...el.querySelectorAll(`[data-slot="replay-devtools-code-line"][data-line="${line}"] .docs-tok`)].map((t) => `${t.className}:${t.textContent}`)
-    expect(tokens(87)).toEqual(["docs-tok docs-tok-keyword:const"])
-    expect(tokens(88)).toEqual(["docs-tok docs-tok-function:applyPromo"])
+    const text = el.querySelector<HTMLElement>('[data-slot="replay-devtools-code-line"][data-line="87"] [data-part="text"]')!
+    expect(text.dataset.highlighter).toBe("font")
+    expect(text.innerHTML).toBe("<span>const total = res.total</span>")
+    expect(el.querySelector('[data-slot="replay-devtools-code-line"][data-highlighter]')).toBeNull()
     expect(el.querySelector('[data-slot="replay-devtools-code-line"][data-line="88"] [data-part="text"]')!.textContent).toBe("applyPromo(total)")
   })
 
