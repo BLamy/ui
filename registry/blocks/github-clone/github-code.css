@@ -1,0 +1,12 @@
+/* GitHub's prettylights colors for the library's code font: comment, string, number, keyword, type, function, constant, text. */
+@font-palette-values --github-code-light {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0;
+  override-colors: 0 #59636e, 1 #0a3069, 2 #0550ae, 3 #cf222e, 4 #953800, 5 #8250df, 6 #0550ae, 7 #1f2328;
+}
+
+@font-palette-values --github-code-dark {
+  font-family: "Geist Mono Highlight";
+  base-palette: 1;
+  override-colors: 0 #9198a1, 1 #a5d6ff, 2 #79c0ff, 3 #ff7b72, 4 #ffa657, 5 #d2a8ff, 6 #79c0ff, 7 #f0f6fc;
+}

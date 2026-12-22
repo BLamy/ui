@@ -21,7 +21,7 @@ function Counter() {
 
 const BODY: Record<Kind, (title: string) => ReactNode> = {
   code: (title) => (
-    <pre className="m-0 p-4 font-mono text-caption text-muted-foreground">{`// ${title}\nexport function App() {\n  return <Workspace />\n}`}</pre>
+    <pre data-highlighter="font" className="m-0 p-4 text-caption text-muted-foreground"><span>{`// ${title}\nexport function App() {\n  return <Workspace />\n}`}</span></pre>
   ),
   preview: () => <div className="grid h-full place-items-center p-4"><Counter /></div>,
   terminal: () => <pre className="m-0 p-4 font-mono text-caption text-muted-foreground">{'$ pnpm dev\n  ready on :5173'}</pre>,

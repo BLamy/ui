@@ -131,7 +131,7 @@ Attribute values are double-quoted. Inside one, write `"` as `\"`, `\` as `\\` a
 
 ## Syntax highlighting
 
-Highlighting comes from [gpu-lexer](https://www.npmjs.com/package/gpu-lexer), a **language-agnostic** tokenizer that runs on the GPU through WebGPU. It doesn't need a grammar per language, so every fence is highlighted — TypeScript, Python, Rust, Go, SQL, YAML, shell, WGSL, a language you invented last week — with the same small download:
+Highlighting comes from the font: [Geist Mono Highlight](https://geist-mono-highlight.vercel.app/), a color font with a small **language-agnostic** model in its shaping rules. The fence is plain text with no spans, in every browser and in server-rendered HTML. It doesn't need a grammar per language, so every fence is highlighted: TypeScript, Python, Rust, Go, SQL, YAML, shell, WGSL, a language you invented last week:
 
 {% tabs %}
 {% tab title="Go" %}
@@ -183,39 +183,32 @@ fn main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 {% endtab %}
 {% endtabs %}
 
-Tokens fall into eight classes, each a CSS custom property with light and dark defaults. Override them to retheme every code block on the page:
+Each word takes one of the palette's eight colors, and a palette is a CSS rule. Name your own to retheme every code block on the page:
 
 ```css title="theme.css"
+@font-palette-values --my-code-light {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0; /* 1 for the dark one */
+  override-colors: 1 #b45309, 3 #0f766e, 5 #1d4ed8;
+}
+
 :root {
-  --docs-tok-keyword: #8839c4;
-  --docs-tok-type: #975300;
-  --docs-tok-function: #2e5ad2;
-  --docs-tok-string: #0f732e;
-  --docs-tok-number: #b73600;
-  --docs-tok-constant: #c11f39;
-  --docs-tok-operator: #006d80;
-  --docs-tok-comment: #63636e;
+  --bl-syntax-palette-light: --my-code-light;
+  /* --bl-syntax-palette-dark: …; */
 }
 ```
 
-The rest of the theme is on [Theming](../07-reference/01-theming.md). The language tag still matters: it labels the header, picks the shell treatment in tab sets, switches on mermaid, live and music fences, and picks the fallback lexer's rules (below). gpu-lexer itself doesn't need it.
+The entries, and the rest of the theme, are on [Theming](../07-reference/01-theming.md). The language tag still matters: it labels the header, picks the shell treatment in tab sets, and switches on mermaid, live and music fences. `text` stays plain. The font itself doesn't need it.
 
-### Without WebGPU
+### What to expect
 
-Where WebGPU is missing (Safari and Firefox without it, headless browsers, insecure contexts) or gpu-lexer fails on a source, a small synchronous lexer colors the fence instead, with the same eight classes, so your `--docs-tok-*` overrides apply to both. It runs on the first render, and on the server, so a fence is never shown plain first; where WebGPU works, gpu-lexer's spans replace it when they arrive.
+- **It's approximate.** The model is small: it misses some keywords (`new`) and can color a word in prose. Don't read validity from the colors.
+- **It reads one line at a time.** The later lines of a block comment, a docstring or a template literal are colored as code.
+- **It costs time per line.** Shaping a line of 60 characters took about 1.5 ms in Chromium and Firefox, and 30 ms in WebKit (Playwright's builds, on a Mac). So code past 40 lines is drawn in blocks of 10 with `content-visibility: auto`, and the ones off screen are never shaped.
+- **Lines past 2,000 characters** stay plain, as does a `<textarea>` past 20,000 characters.
+- **The font is 860 kB**, fetched once, only by a page that shows code. Until it arrives, the code shows in the page's mono font.
 
-The fallback reads the language tag: TypeScript and JavaScript (JSX too), JSON, CSS, HTML and XML (with their `<script>` and `<style>` bodies), shell, Python, SQL, Markdown (whose fences take their own language) and YAML each get their own rules: keywords, strings, numbers, comments, punctuation and operators, constants, calls and types. Other languages get a C-family default, `text` stays plain, and sources over 64 KB are left to the GPU. The `<code>` element says which lexer drew it:
-
-```css title="debug.css"
-/* Outline fences the fallback colored */
-.docs-code code[data-highlighter="fallback"] { outline: 1px dashed orange; }
-```
-
-| `data-highlighter` | Drawn by |
-| --- | --- |
-| `"gpu"` | gpu-lexer on WebGPU |
-| `"fallback"` | The synchronous fallback lexer |
-| `"none"` | Nobody: a plain-text language, or an empty or oversized source without WebGPU |
+The `<code>` element says which it is, in `data-highlighter`: `"font"`, or `"none"` for a plain-text language or a line too long.
 
 ## Drawing code fences yourself
 

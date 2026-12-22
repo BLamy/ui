@@ -1,0 +1,95 @@
+/* Syntax highlighting: Geist Mono Highlight, a color font with a small model in its shaping rules. The text stays plain text
+   (no tokens, no script, the same on a server and in a <textarea>), and the font picks each word's color from the words around
+   it on its line. Its license and the model's are in fonts/.
+
+   Put `data-highlighter="font"` on an element around the code; the code goes in an element inside it (a <code>, a <span>, a
+   <textarea>), because the palette is chosen by a style query, which asks an element's parent. Every sheet of the library
+   imports this one file.
+
+   Host knobs, on any ancestor:
+     --bl-syntax-font            another family (one that colors nothing turns highlighting off)
+     --bl-syntax-theme           1 Vercel (default), 2 Dracula, 3 One Dark, 4 Monokai, 5 Tokyo Night, 6 Mono, 0 no color
+     --bl-syntax-depth           0 to 100 (default): how much weight tells roles apart
+     --bl-syntax-palette-light,  a palette of your own: the name of an @font-palette-values rule for this family. Theme 1's
+     --bl-syntax-palette-dark    entries are 0 comment, 1 string, 2 number, 3 keyword, 4 type, 5 function, 6 constant, 7 text */
+@font-face {
+  font-family: "Geist Mono Highlight";
+  src: url("./fonts/GeistMonoHighlight.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* The font's light Vercel theme with five colors a shade darker, so each reads at 4.5:1 on every code surface, tinted lines
+   included. Its dark one does already. The same colors are the --bl-syntax-* defaults for code drawn from tokens. */
+@font-palette-values --bl-code-light {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0;
+  override-colors: 0 #646464, 1 #267236, 2 #0061C8, 3 #BA2763, 4 #BA2763, 6 #0061C8;
+}
+
+/* `font-palette` can't take light-dark(). A registered color can, and a style query can read what it came to. */
+@property --bl-code-scheme {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+/* The attribute twice: these outrank a sheet's own `pre code` rules without !important. */
+[data-highlighter="font"][data-highlighter] {
+  --bl-code-scheme: light-dark(#ffffff, #000000);
+  font-family: var(--bl-syntax-font, "Geist Mono Highlight", var(--font-mono, ui-monospace, monospace));
+  font-kerning: none;
+  font-variation-settings: "THME" var(--bl-syntax-theme, 1), "DPTH" var(--bl-syntax-depth, 100);
+}
+
+/* These have fonts of their own, from the browser or a sheet. */
+[data-highlighter="font"][data-highlighter] :is(pre, code, textarea) {
+  font-family: inherit;
+  font-kerning: inherit;
+  font-variation-settings: inherit;
+}
+
+[data-highlighter="font"][data-highlighter] * {
+  font-palette: var(--bl-syntax-palette-light, --bl-code-light);
+}
+
+/* Browsers without style queries go by the class or attribute that names the scheme. */
+:is(.dark, .scheme-dark, [data-theme="dark"]) [data-highlighter="font"][data-highlighter] * {
+  font-palette: var(--bl-syntax-palette-dark, dark);
+}
+
+@container style(--bl-code-scheme: #ffffff) {
+  [data-highlighter="font"][data-highlighter] * {
+    font-palette: var(--bl-syntax-palette-light, --bl-code-light);
+  }
+}
+
+@container style(--bl-code-scheme: #000000) {
+  [data-highlighter="font"][data-highlighter] * {
+    font-palette: var(--bl-syntax-palette-dark, dark);
+  }
+}
+
+/* What's beside the code (line numbers, a diff's signs, a placeholder) isn't code: it takes `color` like any text. */
+[data-highlighter="font"][data-highlighter] [data-code-aside] {
+  font-family: var(--bl-syntax-font, var(--font-mono, ui-monospace, monospace));
+}
+
+[data-highlighter="font"][data-highlighter] [data-code-aside],
+[data-highlighter="font"][data-highlighter] ::before,
+[data-highlighter="font"][data-highlighter] ::placeholder {
+  font-variation-settings: "THME" 0;
+}
+
+/* Forced colors recolor text, but not a color font's glyphs. */
+@media (forced-colors: active) {
+  [data-highlighter="font"][data-highlighter],
+  [data-highlighter="font"][data-highlighter] * {
+    font-variation-settings: "THME" 0;
+  }
+}
+
+/* Shaping a line costs a millisecond or more, so long code is drawn in blocks the browser skips while they're off screen. */
+.bl-code-chunk {
+  display: block;
+  content-visibility: auto;
+}

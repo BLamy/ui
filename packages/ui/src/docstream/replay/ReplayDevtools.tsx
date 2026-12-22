@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { Tree, TreeGroup, TreeItem, TreeItemIndicator, TreeItemLabel } from '@ui-sdk/react/tree'
 import { Glyph } from "../ui/glyph"
-import { lexSyntax } from "@brett_lamy/ui/lib/syntax"
+import { fontHighlighter } from "@brett_lamy/ui/lib/syntax-lexer"
 import { DevtoolsPanelResize, DevtoolsPanelRoot, RequestRow, RequestTable, Tabs, TabsList, TabsPanel, TabsTab } from './devtools-parts'
 import type { ReplayConsoleEntry, ReplayDevtoolsState, ReplayRequest } from './devtools'
 import { sourceName, type ResolvedReplayEvidence } from './evidence'
@@ -414,71 +414,20 @@ function Section({ title, rows }: { title: string; rows: [string, string][] }) {
   )
 }
 
-const HIGHLIGHT_MAX = 64 * 1024
-
-type Span = { type: string; start: number; end: number }
-
-/** The spans of `text`, from the kit's lib/syntax (gpu-lexer on hardware WebGPU, through the page's one queue, else
- *  the synchronous lexer; the same token colors as docstream's code blocks): null until they arrive, for empty text,
- *  and past 64 KB. */
-function useSpans(text: string | undefined): Span[] | null {
-  const [spans, setSpans] = useState<{ for: string; spans: Span[] } | null>(null)
-  useEffect(() => {
-    if (text === undefined || !text || text.length > HIGHLIGHT_MAX) return
-    let cancelled = false
-    void lexSyntax(text).then((result) => { if (!cancelled) setSpans({ for: text, spans: result.spans }) })
-    return () => { cancelled = true }
-  }, [text])
-  return spans && spans.for === text ? spans.spans : null
-}
-
 /** JSON reads indented; anything else as it was sent. */
 const pretty = (body?: string) => {
   if (body === undefined || body === '') return undefined
   try { return JSON.stringify(JSON.parse(body), null, 2) } catch { return body }
 }
 
-/** A request or response body, syntax-highlighted. Plain until the spans arrive. A <div> of spans, not
- *  <pre><code>, so a host's code-block styles (cards, margins, inline-code pills) can't reach it. */
+/** A request or response body, colored by the code font. A <div>, not <pre><code>, so a host's code-block styles (cards,
+ *  margins, inline-code pills) can't reach it. */
 function Body({ text: raw, empty }: { text?: string; empty: string }) {
   const text = useMemo(() => pretty(raw), [raw])
-  const spans = useSpans(text)
   if (text === undefined) return <p data-slot="replay-devtools-empty">{empty}</p>
   return (
-    <div data-slot="replay-devtools-body">
-      {spans ? highlight(text, spans) : text}
-    </div>
+    <div data-slot="replay-devtools-body" data-highlighter={fontHighlighter(text)}><span>{text}</span></div>
   )
-}
-
-function highlight(code: string, spans: Span[], offset = 0) {
-  const out: ReactNode[] = []
-  let cursor = 0
-  spans.forEach((span, i) => {
-    const start = Math.max(span.start - offset, 0)
-    const end = Math.min(span.end - offset, code.length)
-    if (end <= start) return
-    if (start > cursor) out.push(code.slice(cursor, start))
-    const piece = code.slice(start, end)
-    out.push(span.type === 'plain' ? piece : <span key={i} className={`docs-tok docs-tok-${span.type}`}>{piece}</span>)
-    cursor = end
-  })
-  if (cursor < code.length) out.push(code.slice(cursor))
-  return out
-}
-
-/** Spans for the excerpt's lines by line number, lexed as one text (so a line reads in its neighbours' context) and
- *  cut back into lines. */
-function lineSpans(lines: { line: number; text: string }[], spans: Span[] | null) {
-  if (!spans) return null
-  const out = new Map<number, { offset: number; spans: Span[] }>()
-  let offset = 0
-  for (const { line, text } of lines) {
-    const start = offset
-    out.set(line, { offset: start, spans: spans.filter((s) => s.end > start && s.start < start + text.length) })
-    offset += text.length + 1
-  }
-  return out
 }
 
 /* ── Elements ────────────────────────────────────────────────────────────────────── */
@@ -693,7 +642,6 @@ function SourcesPane({ evidence, at, path, line, onPath }: SourcesProps) {
   const paused = watches.reduce<(typeof watches)[number] | undefined>((a, w) => (w.hit && (!a?.hit || w.hit.time >= a.hit.time) ? w : a), undefined)
   const pausedLine = paused?.lp.path === current?.path ? paused?.lp.line : undefined
   const target = line ?? pausedLine ?? current?.focus?.[0]
-  const sourceSpans = useSpans(current?.lines.map((r) => r.text).join('\n'))
   useEffect(() => {
     if (target === undefined) return
     code.current?.querySelector(`[data-line="${target}"]`)?.scrollIntoView?.({ block: 'center' })
@@ -705,7 +653,6 @@ function SourcesPane({ evidence, at, path, line, onPath }: SourcesProps) {
   const rows = [...current.lines]
   for (const lp of points) if (!rows.some((r) => r.line === lp.line)) rows.push({ line: lp.line, text: '' })
   rows.sort((a, b) => a.line - b.line)
-  const lexed = lineSpans(current.lines, sourceSpans)
   const digits = String(rows.at(-1)?.line ?? 0).length
   return (
     <TabsPanel value="sources" data-part="replay-devtools-pane" data-pane="sources">
@@ -735,7 +682,7 @@ function SourcesPane({ evidence, at, path, line, onPath }: SourcesProps) {
                   >
                     <span data-part="hits">{r.hits ?? ''}</span>
                     <span data-part="lineno">{lp ? <i data-part="breakpoint" title={`Logpoint: ${lp.expression}`} /> : null}{r.line}</span>
-                    <span data-part="text">{r.text ? (lexed?.has(r.line) ? highlight(r.text, lexed.get(r.line)!.spans, lexed.get(r.line)!.offset) : r.text) : ' '}</span>
+                    <span data-part="text" data-highlighter={fontHighlighter(r.text)}><span>{r.text || ' '}</span></span>
                   </div>
                 </div>
               )

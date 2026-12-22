@@ -234,8 +234,8 @@ describe("secondary text and code colors read at 4.5:1", () => {
 
   it("syntax tokens read --docs-tok-*, then CodeEditor's --bl-syntax-*, then the shared AA defaults", () => {
     for (const [kind, light, dark] of [
-      ["keyword", "#8839C4", "#C792EA"], ["type", "#975300", "#FFCB6B"], ["function", "#2E5AD2", "#82AAFF"], ["string", "#0F732E", "#A5D6A7"],
-      ["number", "#B73600", "#F78C6C"], ["constant", "#C11F39", "#F07178"], ["operator", "#006D80", "#89DDFF"], ["comment", "#63636E", "#9393A1"],
+      ["keyword", "#BA2763", "#F75F8F"], ["type", "#BA2763", "#F75F8F"], ["function", "#7820BC", "#BF7AF0"], ["string", "#267236", "#62C073"],
+      ["number", "#0061C8", "#52A8FF"], ["constant", "#0061C8", "#52A8FF"], ["operator", "#171717", "#EDEDED"], ["comment", "#646464", "#B5B5B5"],
     ]) {
       expect(styles).toContain(`.docs-tok-${kind} { color: var(--docs-tok-${kind}, var(--bl-syntax-${kind}, light-dark(${light}, ${dark})));`)
     }
@@ -244,7 +244,8 @@ describe("secondary text and code colors read at 4.5:1", () => {
 
 describe("one syntax palette, AA in both schemes", () => {
   const kit = readFileSync(new URL("../../styles.css", import.meta.url), "utf8")
-  const editor = readFileSync(new URL("../../docstream-editor/styles.css", import.meta.url), "utf8")
+  const fontSheet = readFileSync(new URL("../code-font.css", import.meta.url), "utf8")
+  const font = fontSheet.slice(fontSheet.indexOf("override-colors:"), fontSheet.indexOf("}", fontSheet.indexOf("override-colors:")))
   const KINDS = ["keyword", "type", "function", "string", "number", "constant", "operator", "comment"]
   const pair = (sheet: string, re: (kind: string) => RegExp, kind: string) => {
     const m = re(kind).exec(sheet)
@@ -258,11 +259,14 @@ describe("one syntax palette, AA in both schemes", () => {
   }
   const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
 
-  it("CodeEditor (--bl-syntax-*), docstream (--docs-tok-*) and the editor draw the same colors", () => {
+  it("CodeEditor's tokens (--bl-syntax-*), docstream's (--docs-tok-*) and the code font draw the same colors", () => {
     for (const kind of KINDS) {
       expect(pair(kit, (k) => new RegExp(`\\.bl-tok-${k}\\{[^}]*light-dark\\((#\\w{6}),(#\\w{6})\\)`), kind), kind).toEqual(ours(kind))
-      expect(pair(editor, (k) => new RegExp(`\\.gb-syntax-${k} \\{[^}]*light-dark\\((#\\w{6}), (#\\w{6})\\)`), kind), kind).toEqual(ours(kind))
     }
+    // The font's own dark theme needs no override; its light one is overridden in the font's order of roles.
+    const light = [...font.matchAll(/(\d) (#\w{6})/g)].map((m) => [m[1], m[2]!.toUpperCase()])
+    const entries = ["comment", "string", "number", "keyword", "type", "function", "constant"]
+    expect(light).toEqual(entries.flatMap((kind, i) => (kind === "function" ? [] : [[String(i), ours(kind)[0]]])))
   })
 
   // The code surfaces each scheme draws tokens on: cards, fences and inline code, a highlighted or changed line.

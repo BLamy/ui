@@ -198,25 +198,47 @@ docstream has no dark mode of its own to switch: it follows your tokens. Define 
 
 ## Syntax highlighting
 
-Code is tokenized by `gpu-lexer` into `.docs-tok-*` spans. Each color is a custom property whose default is a `light-dark()` pair — a same-hue AA color on light schemes, Palenight on dark ones:
+Code is colored by its font, [Geist Mono Highlight](https://geist-mono-highlight.vercel.app/), over plain text. The palette follows the surrounding `color-scheme`:
 
-| Token class | Custom property | Light | Dark |
+| Entry | Role | Light | Dark |
 | --- | --- | --- | --- |
-| keyword | `--docs-tok-keyword` | `#8839C4` | `#C792EA` |
-| type | `--docs-tok-type` | `#975300` | `#FFCB6B` |
-| function | `--docs-tok-function` | `#2E5AD2` | `#82AAFF` |
-| string | `--docs-tok-string` | `#0F732E` | `#A5D6A7` |
-| number | `--docs-tok-number` | `#B73600` | `#F78C6C` |
-| constant | `--docs-tok-constant` | `#C11F39` | `#F07178` |
-| operator | `--docs-tok-operator` | `#006D80` | `#89DDFF` |
-| comment | `--docs-tok-comment` (italic) | `#63636E` | `#9393A1` |
+| 0 | comment | `#646464` | `#B5B5B5` |
+| 1 | string | `#267236` | `#62C073` |
+| 2 | number | `#0061C8` | `#52A8FF` |
+| 3 | keyword | `#BA2763` | `#F75F8F` |
+| 4 | type | `#BA2763` | `#F75F8F` |
+| 5 | function | `#7820BC` | `#BF7AF0` |
+| 6 | constant | `#0061C8` | `#52A8FF` |
+| 7 | text, operators | `#171717` | `#EDEDED` |
 
-Set any of them to retheme; a single value applies in both schemes.
+Name a palette of your own to retheme:
+
+```css title="theme.css"
+@font-palette-values --my-code-light {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0; /* 1 for the dark one */
+  override-colors: 1 #b45309, 3 #0f766e, 5 #1d4ed8;
+}
+
+:root {
+  --bl-syntax-palette-light: --my-code-light;
+  /* --bl-syntax-palette-dark: …; */
+}
+```
+
+| Property | Effect |
+| --- | --- |
+| `--bl-syntax-palette-light`, `--bl-syntax-palette-dark` | A palette of your own, by the name of its `@font-palette-values` rule. |
+| `--bl-syntax-theme` | One of the font's themes: `1` Vercel (default), `2` Dracula, `3` One Dark, `4` Monokai, `5` Tokyo Night, `6` Mono, `0` no color. |
+| `--bl-syntax-depth` | `0` to `100` (default): how much weight tells roles apart. |
+| `--bl-syntax-font` | Another font family. One that colors nothing turns highlighting off. |
+
+A document that draws code from its own `.docs-tok-*` spans still gets the same colors, through `--docs-tok-keyword`, `--docs-tok-string` and the rest. docstream's own fences don't use them.
 
 <details>
 <summary>What about the <code>--chart-1…4</code> rules?</summary>
 
-The stylesheet still colors highlight.js classes (`.hljs-keyword`, `.hljs-string`, …) from `--chart-1` to `--chart-4`, for hosts that render hljs-highlighted HTML inside a document. docstream's own code blocks don't emit those classes — they use the `--docs-tok-*` palette above.
+The stylesheet still colors highlight.js classes (`.hljs-keyword`, `.hljs-string`, …) from `--chart-1` to `--chart-4`, for hosts that render hljs-highlighted HTML inside a document. docstream's own code blocks don't emit those classes.
 
 </details>
 

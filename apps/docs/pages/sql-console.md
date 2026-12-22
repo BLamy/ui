@@ -106,7 +106,7 @@ const items = schemaTreeItems(schema)
 
 ## The editor
 
-`SqlConsoleEditor` is a `<textarea>` (UI SDK's `Textarea`) over a highlighted copy of its own text, so selection, IME, undo, spell-check, mobile keyboards and accessibility are the browser's, and no editor library ships. That editing model is why it is not a [CodeEditor](https://blamy.github.io/ui/#/code-editor), which draws its own selection to stay smooth on huge files; both paint with the same `bl-tok-*` colors. Highlighting is `lib/sql-lex`, a small PostgreSQL lexer: keywords, types, functions, `'strings'`, `$$ bodies $$`, numbers and nested comments, computed synchronously.
+`SqlConsoleEditor` is a `<textarea>` (UI SDK's `Textarea`) whose text the code font colors, so selection, IME, undo, spell-check, mobile keyboards and accessibility are the browser's, and no editor library ships. That editing model is why it is not a [CodeEditor](https://blamy.github.io/ui/#/code-editor), which draws its own selection to stay smooth on huge files; the same font colors both. A script past 20,000 characters is colored by `lib/sql-lex` instead, a small PostgreSQL lexer, on a copy under the textarea.
 
 Inside a `SqlConsole` it takes its text, Run, pending state, history and the last error from the console. Outside one it is a SQL box of its own, controlled or uncontrolled, for a query field in a form or a saved-report editor:
 

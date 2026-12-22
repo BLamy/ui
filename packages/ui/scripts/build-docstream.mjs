@@ -31,7 +31,8 @@ function walk(dir) {
 }
 
 for (const file of walk(src)) {
-  if (file.endsWith(".css") && !file.includes("__fixtures__")) cpSync(file, join(dist, relative(src, file)))
+  // …and the code font beside them, with its licenses.
+  if ((file.endsWith(".css") || dirname(file) === join(src, "fonts")) && !file.includes("__fixtures__")) cpSync(file, join(dist, relative(src, file)))
 }
 
 const SPECIFIER = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"']*)\2/g

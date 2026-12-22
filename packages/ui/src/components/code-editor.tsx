@@ -16,7 +16,7 @@ import {
   codeTokenClass, lexSyntax, peekSyntax, fallbackResult, tokenizeLines, webgpuSupported,
   type CodeToken, type SyntaxEngine, type SyntaxHighlighter, type SyntaxResult,
 } from '@/lib/syntax';
-import { PLAIN_LANGUAGES } from '@/lib/syntax-lexer';
+import { CODE_CHUNK_FROM, CODE_CHUNK_LINES, PLAIN_LANGUAGES, fontHighlighter } from '@/lib/syntax-lexer';
 import { prefersReducedMotion } from '@/lib/reduced-motion';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/lib/icon';
@@ -26,15 +26,16 @@ import { cn, cx } from '@/lib/utils';
 
 /* ══ CodeEditor — one component and one API, with two renderers, because two things need opposite things from the DOM ══
    In the page: every character is really there. Inline in a sentence, as tall as its content, the browser's own selection and
-   find, and rendered on a server. Plain text first in its exact layout; token colors swap in when the shared GPU lexer answers.
-   Docs, Markdown and chat are this.
+   find, and rendered on a server. Docs, Markdown and chat are this.
 
    Windowed (lib/code-editor-window.tsx): only what's on screen is there, so it stays smooth on a megabyte line or half a million
    lines, with gutters, a current line, markers, and editing. It has its own selection, and find only sees what's rendered.
 
    Windowed when it's editable, when a prop only that renderer can honor is used, or when the text is too big for the page
-   (`tooBigForPage`, whose limits come from timing it). In the page otherwise. `windowed` overrides that where it can. Both draw
-   tokens with the same `bl-tok-*` classes, reading `--bl-syntax-*`. ══ */
+   (`tooBigForPage`, whose limits come from timing it). In the page otherwise. `windowed` overrides that where it can. 
+
+   Both draw plain text and leave the colors to the code font (docstream/code-font.css), which works them out as it shapes a line.
+   `engine`, or a `highlight` function, draws tokens instead, with the `bl-tok-*` classes that read `--bl-syntax-*`. ══ */
 
 export type {
   CodeEditorChangeReason, CodeEditorCopy, CodeEditorEdit, CodeEditorGutter, CodeEditorGutterClickDetails, CodeEditorHandle, CodeEditorLineDecoration,
@@ -106,6 +107,21 @@ export function useSyntaxTokens(code: string, { language, enabled = true, engine
   return { lines, highlighter: off ? 'none' : result && !partial ? result.highlighter : 'pending' };
 }
 
+/** What colors the code. `font` (default): Geist Mono Highlight, a color font, over plain text: no script, any language, the same
+    on a server. The others label tokens and draw them as spans: see `SyntaxEngine`. */
+export type CodeEditorEngine = 'font' | SyntaxEngine;
+
+/** Lines of plain text, for the font to color. As `tokenizeLines`, a single trailing newline is dropped. */
+const plainLines = (code: string): CodeToken[][] => withoutLastLineEnd(code).split('\n').map((text) => (text ? [{ type: 'plain', text }] : []));
+
+/** The lines to draw and what colors them, whichever engine it is. */
+function useCodeLines(code: string, { language, enabled, engine }: { language?: string; enabled: boolean; engine: CodeEditorEngine }) {
+  const font = engine === 'font';
+  const lexed = useSyntaxTokens(font ? '' : code, { language, enabled: enabled && !font, engine: font ? 'fallback' : engine });
+  const plain = useMemo(() => (font ? { lines: plainLines(code), highlighter: enabled ? fontHighlighter(code, language) : 'none' as const } : null), [font, code, enabled, language]);
+  return plain ?? lexed;
+}
+
 /* ── Tokens ── */
 
 /** One line's tokens as spans with `bl-tok-<type>` classes (plain text stays a text node). */
@@ -163,9 +179,10 @@ export interface CodeEditorDisplayProps {
   lineProps?: (line: number) => HTMLAttributes<HTMLElement> | undefined;
   /** `false` or `null` renders plain text and never lexes. A function labels the text itself, and means windowed. */
   highlight?: boolean | CodeHighlight | null;
-  /** `auto` (default: GPU on a hardware adapter, else the fallback at once), `gpu` (gpu-lexer even on a software adapter) or
-      `fallback`: see `useSyntaxTokens`. Windowed, the labels come from a small lexer that can resume anywhere, unless this is `gpu`. */
-  engine?: SyntaxEngine;
+  /** What colors the code: `font` (default), the code font. `auto` (gpu-lexer on a hardware adapter, else the fallback at once),
+      `gpu` (gpu-lexer even on a software adapter) and `fallback` draw tokens: see `useSyntaxTokens`. Windowed, those tokens come
+      from a small lexer that can resume anywhere, unless this is `gpu`. */
+  engine?: CodeEditorEngine;
   /** Cells between tab stops (default 2). */
   tabSize?: number;
   /** Height of a line in px (default 20 windowed, 1.6 times the font in the page). */
@@ -178,7 +195,7 @@ interface CodeEditorContextValue {
   language?: string;
   variant: Variant;
   title?: ReactNode;
-  engine?: SyntaxEngine;
+  engine?: CodeEditorEngine;
   /** The renderer `CodeEditor` chose, and what it needs. */
   windowed: boolean;
   handle: RefObject<CodeEditorHandle | null>;
@@ -197,8 +214,7 @@ export function useCodeEditor() {
 /* ── In the page ── */
 
 // Long files render in blocks the browser can skip while off screen (content-visibility), so layout and paint
-// scale with what is visible rather than with the file.
-const CHUNK = 200;
+// scale with what is visible rather than with the file. The font shapes a line in a millisecond or more, so the blocks are small.
 
 /** The ref's answers for text in the page, which is all the browser's: positions are worked out from its own selection. */
 function usePageHandle(handleRef: Ref<CodeEditorHandle | null> | undefined, preRef: RefObject<HTMLPreElement | null>, text: string) {
@@ -268,14 +284,14 @@ function usePageHandle(handleRef: Ref<CodeEditorHandle | null> | undefined, preR
 }
 
 function PageContent({
-  text, language, display, engine, label, handleRef, className, style, tabIndex, ...props
+  text, language, display, engine = 'font', label, handleRef, className, style, tabIndex, ...props
 }: Omit<ComponentProps<'pre'>, 'children'> & {
-  text: string; language?: string; display: CodeEditorDisplayProps; engine?: SyntaxEngine; label: string; handleRef?: Ref<CodeEditorHandle | null>;
+  text: string; language?: string; display: CodeEditorDisplayProps; engine?: CodeEditorEngine; label: string; handleRef?: Ref<CodeEditorHandle | null>;
 }) {
   const { lineNumbers = false, startLine = 1, highlightLines, addedLines, removedLines, wrap = false, maxHeight, lineProps, highlight = true, tabSize, lineHeight } = display;
   const preRef = useRef<HTMLPreElement>(null);
   usePageHandle(handleRef, preRef, text);
-  const { lines, highlighter } = useSyntaxTokens(text, { language, enabled: highlight !== false && highlight !== null, engine });
+  const { lines, highlighter } = useCodeLines(text, { language, enabled: highlight !== false && highlight !== null, engine });
 
   const hlKey = JSON.stringify([highlightLines ?? null, addedLines ?? null, removedLines ?? null]);
   const marks = useMemo(() => {
@@ -286,14 +302,16 @@ function PageContent({
   const lastLine = startLine + lines.length - 1;
 
   const chunks: [number, number][] = [];
-  if (lines.length > CHUNK * 2) for (let i = 0; i < lines.length; i += CHUNK) chunks.push([i, Math.min(lines.length, i + CHUNK)]);
+  if (lines.length > CODE_CHUNK_FROM) for (let i = 0; i < lines.length; i += CODE_CHUNK_LINES) chunks.push([i, Math.min(lines.length, i + CODE_CHUNK_LINES)]);
+  // A skipped block has no width of its own, so each says what the longest line comes to: the scroll width doesn't jump.
+  const longest = useMemo(() => lines.reduce((n, line) => Math.max(n, line.reduce((sum, token) => sum + token.text.length, 0)), 0), [lines]);
 
   return (
     <pre
       ref={preRef}
       data-slot="code-editor-content"
       data-highlighter={highlighter}
-      data-engine={engine && engine !== 'auto' ? engine : undefined}
+      data-engine={engine === 'font' || engine === 'auto' ? undefined : engine}
       data-language={language}
       data-wrap={wrap || undefined}
       data-line-numbers={!!lineNumbers || undefined}
@@ -315,7 +333,7 @@ function PageContent({
       <code className="bl-syntax-code">
         {chunks.length ? (
           chunks.map(([from, to]) => (
-            <span key={from} className="bl-syntax-chunk" style={{ containIntrinsicBlockSize: `auto calc(${to - from} * 1lh)` }}>
+            <span key={from} className="bl-code-chunk" style={{ containIntrinsicBlockSize: `auto calc(${to - from} * 1lh)`, containIntrinsicInlineSize: wrap ? undefined : `${longest}ch` }}>
               <Lines lines={lines} from={from} to={to} startLine={startLine} lineNumbers={!!lineNumbers} marks={marks} lineProps={lineProps} />
             </span>
           ))
@@ -345,7 +363,7 @@ const Lines = memo(function Lines({ lines, from, to, startLine, lineNumbers, mar
         data-highlighted={marks.hl.has(n) || undefined}
         data-diff={marks.add.has(n) ? 'add' : marks.del.has(n) ? 'del' : undefined}
       >
-        {lineNumbers ? <span className="bl-syntax-ln" data-n={n} aria-hidden="true" /> : null}
+        {lineNumbers ? <span className="bl-syntax-ln" data-code-aside="" data-n={n} aria-hidden="true" /> : null}
         <span className="bl-syntax-lc">
           <SyntaxTokens tokens={lines[i]} />
           {i < lines.length - 1 ? '\n' : null}
@@ -508,7 +526,7 @@ interface CodeEditorCommonProps extends Omit<CodeEditorDisplayProps, 'lineNumber
   /** With children it is a root for the parts: `CodeEditorHeader`, `CodeEditorTitle`, `CodeEditorCopyButton`, `CodeEditorContent`. */
   children?: ReactNode;
   /** Language id (`ts`, `tsx`, `json`, `css`, `bash`, `diff`, …). Shown in `data-language`; `text` turns highlighting off.
-      gpu-lexer detects the language on its own. */
+      The font works from the words alone. */
   language?: string;
   /** Header title, usually a filename. */
   title?: ReactNode;
@@ -637,10 +655,10 @@ type LooseProps = CodeEditorCommonProps & {
 /** The space a card leaves above and below the code, as in the page. */
 const CARD_PADDING = 12;
 
-function InlineCode({ code, language, scheme, className, highlight, engine, handleRef, ...props }: ComponentProps<'code'> & {
-  code: string; language?: string; scheme?: string; highlight?: boolean; engine?: SyntaxEngine; handleRef?: Ref<CodeEditorHandle>;
+function InlineCode({ code, language, scheme, className, highlight = true, engine = 'font', handleRef, ...props }: ComponentProps<'code'> & {
+  code: string; language?: string; scheme?: string; highlight?: boolean; engine?: CodeEditorEngine; handleRef?: Ref<CodeEditorHandle>;
 }) {
-  const { lines, highlighter } = useSyntaxTokens(code, { language, enabled: highlight, engine });
+  const { lines, highlighter } = useCodeLines(code, { language, enabled: highlight, engine });
   const element = useRef<HTMLElement>(null);
   useImperativeHandle(handleRef, () => ({
     scrollToLine: () => element.current?.scrollIntoView({ block: 'nearest' }),
@@ -665,7 +683,7 @@ function InlineCode({ code, language, scheme, className, highlight, engine, hand
       data-variant="inline"
       data-language={language}
       data-highlighter={highlighter}
-      data-engine={engine && engine !== 'auto' ? engine : undefined}
+      data-engine={engine === 'font' || engine === 'auto' ? undefined : engine}
       className={cn(codeEditorVariants({ variant: 'inline' }), schemeClass(scheme), className)}
       {...props}
     >
@@ -721,12 +739,12 @@ export function CodeEditor(props: CodeEditorProps) {
   const tooBig = useMemo(() => readOnly && !lineSource && v !== 'inline' && windowed === undefined && !viewerOnly && tooBigForPage(text), [readOnly, lineSource, v, windowed, viewerOnly, text]);
   const useWindow = v !== 'inline' && (!readOnly || lineSource || (windowed ?? (viewerOnly || tooBig)));
 
-  /* A read-only text that fits the page, drawn windowed (a source view, `windowed`), takes its colors from the page's own
+  /* With an engine that labels tokens: a read-only text that fits the page, drawn windowed (a source view, `windowed`), takes its colors from the page's own
      lexing of the whole text, so the same source looks the same in either renderer. An editor keeps the resumable lexer:
      its text changes on every key, and a whole-text pass per key is what that lexer exists to avoid. */
-  const shareTokens = useWindow && readOnly && !lineSource && (highlight === undefined || highlight === true) && engine !== 'gpu';
+  const shareTokens = useWindow && readOnly && !lineSource && (highlight === undefined || highlight === true) && !!engine && engine !== 'font' && engine !== 'gpu';
   const fitsPage = useMemo(() => shareTokens && !tooBigForPage(text), [shareTokens, text]);
-  const { lines: pageLines, highlighter: pageHighlighter } = useSyntaxTokens(fitsPage ? withoutLastLineEnd(text) : '', { language, enabled: fitsPage, engine });
+  const { lines: pageLines, highlighter: pageHighlighter } = useSyntaxTokens(fitsPage ? withoutLastLineEnd(text) : '', { language, enabled: fitsPage, engine: engine === 'font' ? undefined : engine });
   // Until the page's lexing answers (a GPU round trip), the resumable lexer colors it, so it is never plain.
   const sharing = fitsPage && pageHighlighter !== 'pending';
   const sharedHighlight = useMemo<CodeHighlight | undefined>(

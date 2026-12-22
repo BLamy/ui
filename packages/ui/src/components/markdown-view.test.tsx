@@ -19,11 +19,11 @@ describe('MarkdownView', () => {
     expect(root.querySelector('h2')?.textContent).toContain('Release checklist');
   });
 
-  it('colors a fence without WebGPU (the fallback lexer)', () => {
+  it('colors a fence with the code font', () => {
     const { container } = render(<MarkdownView markdown={FENCE} />);
     const code = container.querySelector<HTMLElement>('pre code')!;
-    expect(code.dataset.highlighter).toBe('fallback');
-    expect(code.querySelector('.docs-tok-keyword')?.textContent).toBe('export');
+    expect(code.dataset.highlighter).toBe('font');
+    expect(code.querySelector('.docs-tok')).toBeNull();
   });
 
   it('draws a fence through renderCode, with the block and Docstream\'s highlighted code', () => {

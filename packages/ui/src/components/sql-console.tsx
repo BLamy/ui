@@ -1,6 +1,6 @@
 'use client';
 import {
-  createContext, useCallback, useContext, useEffect, useId, useImperativeHandle, useMemo, useRef, useState,
+  createContext, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
   type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { announce, createInputHistory, createLocalStorage } from '@ui-sdk/core';
@@ -28,6 +28,7 @@ import { exportDatabase, importDatabase, type ExportFormat } from '@/lib/pglite-
 import { calloutVariants, selectableText } from '@/lib/primitives';
 import { formatCell, formatDuration, pgTypeName, pluralRows, toCsv, toJson, PG_TYPE, type FormattedCell } from '@/lib/sql-format';
 import { sqlSpans, type SqlSpan } from '@/lib/sql-lex';
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from '@/lib/syntax-lexer';
 import { useCopy } from '@/lib/use-copy';
 import { cn } from '@/lib/utils';
 
@@ -416,11 +417,11 @@ export function SqlConsoleSidebar({ className, ...props }: ComponentProps<'aside
 }
 
 /* ── The editor ──
-   A SQL box on UI SDK's Textarea: a native <textarea> sits over a highlighted copy of its own text, so selection, IME,
+   A SQL box on UI SDK's Textarea: a native <textarea>, whose text the code font colors, so selection, IME,
    undo, accessibility and mobile keyboards are the browser's and nothing heavy (no CodeMirror / Monaco) ships. That
-   editing model is why it is not a CodeEditor, which draws its own selection. Highlighting is lib/sql-lex (keywords,
-   types, functions, strings incl. $$ bodies, numbers, comments), computed synchronously; `errorPosition` underlines
-   the offending token and marks the box invalid.
+   editing model is why it is not a CodeEditor, which draws its own selection. A script past FONT_MAX_FIELD_LENGTH is
+   colored from lib/sql-lex's tokens instead, on a copy under the textarea; `errorPosition` underlines the offending
+   token on that copy and marks the box invalid.
 
    ⌘ + Enter (Ctrl + Enter off Apple platforms: the Textarea's `mod+enter` submit shortcut) runs the selection, or
    everything when nothing is selected. ↑ on the first line and ↓ on the last step through `history` with UI SDK's
@@ -440,7 +441,7 @@ const editorClass = cn(
 );
 
 /** Same metrics on the textarea and its highlighted copy, or the two drift apart. */
-const metrics = 'box-border m-0 border-0 px-3 py-2.5 font-mono text-footnote leading-5 [tab-size:2] whitespace-pre';
+const metrics = 'box-border m-0 border-0 px-3 py-2.5 text-footnote leading-5 [tab-size:2] whitespace-pre';
 
 export interface SqlConsoleEditorHandle {
   focus: () => void;
@@ -676,9 +677,15 @@ function Editor({
     recall.keydown(e.nativeEvent);
   };
 
-  const spans = useMemo(() => (highlight && value.length <= HIGHLIGHT_LIMIT ? sqlSpans(value) : []), [highlight, value]);
+  // The code font colors the textarea's own text. A script too long for it to shape whole is colored by a copy under it, drawn from tokens.
+  const font = highlight && fontHighlighter(value, 'sql', FONT_MAX_FIELD_LENGTH) === 'font';
+  const tokens = highlight && !font && value.length <= HIGHLIGHT_LIMIT;
+  const spans = useMemo(() => (tokens ? sqlSpans(value) : []), [tokens, value]);
   const errorAt = errorPosition ? errorPosition - 1 : null;
   const invalid = errorAt !== null && errorAt >= 0;
+  const copied = invalid || tokens;
+  // A copy that has just appeared starts where the textarea is scrolled to.
+  useLayoutEffect(() => { if (copied) syncScroll(); }, [copied, syncScroll]);
   const segments = useMemo(() => segmentsOf(value, spans, errorAt), [value, spans, errorAt]);
 
   const context: EditorState = {
@@ -695,17 +702,20 @@ function Editor({
         style={{ '--editor-rows': rows, ...style } as CSSProperties}
         {...props}
       >
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          {/* The highlighted copy: decoration, not content (the textarea is what assistive tech reads). */}
-          <pre
+        <div className="relative min-h-0 flex-1 overflow-hidden" data-highlighter={font ? 'font' : tokens ? 'lexer' : 'none'}>
+          {/* A copy of the text under the textarea, for what a textarea can't draw: the squiggle under an error, and tokens. It's
+              decoration, not content (the textarea is what assistive tech reads). */}
+          {copied ? <pre
             ref={layerRef}
             aria-hidden="true"
             data-slot="sql-console-editor-highlight"
-            className={cn(metrics, 'pointer-events-none absolute top-0 left-0 min-w-full text-card-foreground')}
+            className={cn(metrics, 'pointer-events-none absolute top-0 left-0 min-w-full', tokens ? 'text-card-foreground' : 'text-transparent', !font && 'font-mono')}
+            // A color font's glyphs don't take `color`, so the copy's are asked for without theirs.
+            style={{ fontVariationSettings: '"THME" 0' }}
           >
             {segments.map((s, i) => (s.className ? <span key={i} className={s.className}>{s.text}</span> : s.text))}
             {'\n'}
-          </pre>
+          </pre> : null}
           <Textarea
             ref={areaRef}
             controller={input}
@@ -732,7 +742,9 @@ function Editor({
             wrap="off"
             className={cn(
               metrics,
-              'bl-scroll relative block h-[calc(var(--editor-rows)*1.25rem+1.25rem)] w-full resize-none overflow-auto bg-transparent text-transparent caret-foreground outline-none selection:bg-primary/25 placeholder:text-foreground/65',
+              'bl-scroll relative block h-[calc(var(--editor-rows)*1.25rem+1.25rem)] w-full resize-none overflow-auto bg-transparent caret-foreground outline-none selection:bg-primary/25 placeholder:text-foreground/65',
+              tokens ? 'text-transparent' : 'text-card-foreground',
+              !font && 'font-mono',
               selectableText,
             )}
           />

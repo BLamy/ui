@@ -33,7 +33,7 @@ Arrows point from a layer to the entries built on it; dotted arrows are optional
 
 | Import | What you get | Imports eagerly | Loads on demand |
 | --- | --- | --- | --- |
-| `@brett_lamy/ui/docstream` | Most of the API: renderers, embeds, demos, parser. Not `/playground`, `/viz`, `/vite`, the replay stage/timeline helpers or the Strudel studio internals | react, react-dom, framer-motion, the kit's icons (`lib/icon`), gpu-lexer, yaml | pele, katex, rrweb, @strudel/web, acorn |
+| `@brett_lamy/ui/docstream` | Most of the API: renderers, embeds, demos, parser. Not `/playground`, `/viz`, `/vite`, the replay stage/timeline helpers or the Strudel studio internals | react, react-dom, framer-motion, the kit's icons (`lib/icon`), yaml | pele, katex, rrweb, @strudel/web, acorn |
 | `/gitbook` | Parser, serializer, AST types, pure helpers | yaml | — |
 | `/streamdown` | `GitbookStreamdown` + the context/actions it needs | same as root | pele, katex, rrweb, @strudel/web, acorn |
 | `/properties` | `DocumentProperties` | react, the kit's icons (`lib/icon`), yaml | — |
@@ -47,11 +47,11 @@ Arrows point from a layer to the entries built on it; dotted arrows are optional
 | `/replay/demo` | `replayDemoEvents` sample recording | — | — |
 | `/video` | `VideoEmbed` | react | — |
 | `/stl` | `StlViewer`, `parseStl`, `isStlUrl` | react | — |
-| `/strudel` | Strudel player, rack, controls, syntax tree and edit helpers | react, the kit's icons (`lib/icon`), gpu-lexer, acorn | @strudel/web |
+| `/strudel` | Strudel player, rack, controls, syntax tree and edit helpers | react, the kit's icons (`lib/icon`), acorn | @strudel/web |
 | `/viz` | `VizEmbed` | **@brett_lamy/viz-engine** (+ its stylesheet) | — |
 | `/playground` | almost-node live previews | same as root | **@agent-wasm/core**, plus root's lazy set |
 | `/source` | Source-file clients and `SourcePreview` | react | — |
-| `/demo` | Demo viewer, resolvers, VFS, clipboard, Markdown resolution | react, react-dom, framer-motion, the kit's icons (`lib/icon`), gpu-lexer | — |
+| `/demo` | Demo viewer, resolvers, VFS, clipboard, Markdown resolution | react, react-dom, framer-motion, the kit's icons (`lib/icon`) | — |
 | `/site` | `DocsSite`, `buildDocsTree`, docs search — a site from a folder of Markdown ([Docs sites](../02-docs-site/README.md)) | same as root, plus yaml | same as root |
 | `/site/styles.css` | Site chrome styles alone (already inside `/styles.css`) | — | — |
 | `/vite` | `docstreamSources` Vite plugin (Node-only) | vite, node:fs, node:path | — |

@@ -38,7 +38,7 @@ export default function Edit() {
           <Button variant="secondary" size="sm" disabled={!saved} onClick={load}>Load it</Button>
           <Button variant="secondary" size="sm" onClick={() => setConfig(DOOR)}>Start again</Button>
         </div>
-        <Textarea aria-label="The config, as JSON" rows={3} className="font-mono text-footnote" value={saved} onValueChange={(value) => setSaved(value)} />
+        <div data-highlighter="font"><Textarea aria-label="The config, as JSON" rows={3} className="text-footnote" value={saved} onValueChange={(value) => setSaved(value)} /></div>
         {problem ? <div role="alert" className="text-footnote text-destructive">{problem}</div> : null}
       </div>
     </div>

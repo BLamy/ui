@@ -20,7 +20,7 @@ import { useCloud } from '@/lib/durable-streams'                                
 
 ## `useSyntaxTokens`
 
-The lines of a piece of code as arrays of tokens, lexed on the GPU through the page's shared gpu-lexer. It returns plain lines at once and highlighted lines when the lexer answers. [CodeEditor](https://blamy.github.io/ui/#/code-editor) is built on it; use the hook to lay code out yourself (a diff with two gutters, an editor overlay).
+The lines of a piece of code as arrays of tokens, lexed on the GPU through the page's shared gpu-lexer. It returns plain lines at once and highlighted lines when the lexer answers. [CodeEditor](https://blamy.github.io/ui/#/code-editor) uses it for the engines that draw tokens; by default its code is colored by a font, which you can use in a layout of your own with `data-highlighter="font"` and no hook. Use the hook when you need the tokens themselves.
 
 - **Export:** public, with `SyntaxTokens`, which renders one line of tokens as `bl-tok-<type>` spans. Registry item `code-editor`.
 - **Needs:** nothing.

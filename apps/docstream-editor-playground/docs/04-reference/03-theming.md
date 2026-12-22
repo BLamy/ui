@@ -61,18 +61,31 @@ The same palette as docstream's renderer, so a hint looks the same while you wri
 
 ### Syntax colors
 
-Code blocks highlighted by gpu-lexer use docstream's `--docs-tok-*` tokens, so a theme that recolors docstream's code recolors the editor's too. The defaults use `light-dark()`, so they follow the host's `color-scheme`. Set `color-scheme: dark` on your dark theme.
+Code is colored by its font, as in docstream, so a theme that recolors docstream's code recolors the editor's too. The palette follows the host's `color-scheme`: set `color-scheme: dark` on your dark theme.
 
-| Token | Light default | Dark default |
-| --- | --- | --- |
-| `--docs-tok-comment` | `#63636E` (italic) | `#9393A1` |
-| `--docs-tok-string` | `#0F732E` | `#A5D6A7` |
-| `--docs-tok-number` | `#B73600` | `#F78C6C` |
-| `--docs-tok-keyword` | `#8839C4` | `#C792EA` |
-| `--docs-tok-type` | `#975300` | `#FFCB6B` |
-| `--docs-tok-function` | `#2E5AD2` | `#82AAFF` |
-| `--docs-tok-constant` | `#C11F39` | `#F07178` |
-| `--docs-tok-operator` | `#006D80` | `#89DDFF` |
+| Entry | Role | Light | Dark |
+| --- | --- | --- | --- |
+| 0 | comment | `#646464` | `#B5B5B5` |
+| 1 | string | `#267236` | `#62C073` |
+| 2 | number | `#0061C8` | `#52A8FF` |
+| 3 | keyword | `#BA2763` | `#F75F8F` |
+| 4 | type | `#BA2763` | `#F75F8F` |
+| 5 | function | `#7820BC` | `#BF7AF0` |
+| 6 | constant | `#0061C8` | `#52A8FF` |
+| 7 | text, operators | `#171717` | `#EDEDED` |
+
+```css title="theme.css"
+@font-palette-values --my-code-light {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0; /* 1 for the dark one */
+  override-colors: 1 #b45309, 3 #0f766e, 5 #1d4ed8;
+}
+
+:root {
+  --bl-syntax-palette-light: --my-code-light;
+  /* --bl-syntax-palette-dark: …; */
+}
+```
 
 ## Recipes
 

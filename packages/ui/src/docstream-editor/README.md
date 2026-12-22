@@ -10,7 +10,7 @@ TipTap editor components for Docstream GitBook-style markdown documents.
 - TipTap extensions for common writing flows.
 - Conversion helpers between the Docstream AST and TipTap JSON.
 - Slash menu for inserting supported blocks.
-- Code block syntax highlighting through [`gpu-lexer`](https://gpu-lexer.vercel.app/) (language-agnostic, WebGPU; plain text where WebGPU is unavailable).
+- Code block syntax highlighting through a color font, [Geist Mono Highlight](https://geist-mono-highlight.vercel.app/) (language-agnostic, no script).
 - Table, task list, heading, quote, and inline formatting support.
 - Preserves Docstream/GitBook block semantics when converting back to markdown.
 - Copy a docs page (docstream's "Copy page") and paste it in: the editor shows the same page and

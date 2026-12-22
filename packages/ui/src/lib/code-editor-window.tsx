@@ -308,10 +308,10 @@ export interface CodeEditorWindowProps {
   /** Scrolls here when this changes. A line, or a line with options. */
   scrollToLine?: number | CodeEditorScrollTarget | null;
   /** Labels the text. By default a small lexer for C-family and script languages labels it here, at once. `null` or `false`
-      turns highlighting off. See the docs for gpu-lexer. */
+      turns highlighting off. */
   highlight?: boolean | CodeHighlight | null;
-  /** `gpu` labels with gpu-lexer instead of the small lexer. */
-  engine?: SyntaxEngine;
+  /** `font` (default) leaves the text plain for the code font to color. `gpu` labels it with gpu-lexer, the others with a small lexer. */
+  engine?: 'font' | SyntaxEngine;
   /** Soft-wrap at the width of the view, breaking at the last column that fits, not between words. */
   wrap?: boolean;
   /** Cap the height; it scrolls past it. */
@@ -699,7 +699,7 @@ interface Drag {
 export function CodeEditorWindow({
   handleRef, lines, lineCount, getLine, contentKey, document: textDocument, editable = false, history, selectionStore, value, onValueChange, onEdit, language,
   gutters: gutterProp, lineNumbers = true, onLineNumberClick, lineNumberClickable, lineNumberLabel, lineNumberTitle, startLine = 1, highlightLines, addedLines, removedLines,
-  lineProps, currentLine, currentColumn, revealCurrentLine = true, lineDecoration, markers, scrollToLine, highlight: highlightProp, engine, wrap = false, maxHeight,
+  lineProps, currentLine, currentColumn, revealCurrentLine = true, lineDecoration, markers, scrollToLine, highlight: highlightProp, engine = 'font', wrap = false, maxHeight,
   tabSize = DEFAULT_TAB_SIZE, lineHeight = 20, maxLineLength, paddingY = 0, onCopyText, onSelectionChange, className, style, onKeyDown, onContextMenu,
   'aria-label': ariaLabel,
 }: CodeEditorWindowProps) {
@@ -733,9 +733,11 @@ export function CodeEditorWindow({
   const plainLanguage = !!language && PLAIN_LANGUAGES.has(language.toLowerCase());
   const highlight = useMemo<CodeHighlight | null | undefined>(() => {
     if (typeof highlightProp === 'function') return highlightProp;
-    if (highlightProp === false || highlightProp === null || plainLanguage) return null;
+    if (highlightProp === false || highlightProp === null || plainLanguage || engine === 'font') return null;
     return engine === 'gpu' ? createGpuCodeHighlight({ engine: 'gpu' }) : undefined;
   }, [highlightProp, plainLanguage, engine]);
+  // The font reads a row whole, so rows are plain text and there is nothing to keep.
+  const usesFont = engine === 'font' && !plainLanguage && (highlightProp === undefined || highlightProp === true);
   const storeRef = useRef<CodeTokenStore | null>(null);
   const lexing = useRef(false);
   const usesLexer = highlight === undefined;
@@ -761,8 +763,8 @@ export function CodeEditorWindow({
   const showHighlighter = useCallback(() => {
     const root = rootRef.current;
     const current = storeRef.current;
-    if (root) root.dataset.highlighter = !current ? 'none' : current.pending || lexing.current ? 'pending' : usesLexer ? 'lexer' : 'custom';
-  }, [usesLexer]);
+    if (root) root.dataset.highlighter = usesFont ? 'font' : !current ? 'none' : current.pending || lexing.current ? 'pending' : usesLexer ? 'lexer' : 'custom';
+  }, [usesLexer, usesFont]);
   useLayoutEffect(() => store?.subscribe(showHighlighter), [store, showHighlighter]);
 
   /* Measurements. */
@@ -2210,6 +2212,7 @@ export function CodeEditorWindow({
     <div
       ref={rootRef}
       data-slot="code-editor-content"
+      data-highlighter={usesFont ? 'font' : undefined}
       data-wrap={wrap || undefined}
       data-editable={editable || undefined}
       dir="ltr"
@@ -2267,7 +2270,7 @@ export function CodeEditorWindow({
           {/* A rule after the gutters only when there are gutters of the host's (breakpoints, coverage): line numbers alone sit
               on the code's surface, as in the page renderer. */}
           {gutterWidth > 0 && gutterProp?.length ? <div className="absolute inset-y-0 left-0 border-r border-border" style={{ width: gutterWidth }} /> : null}
-          <div ref={yLayerRef} data-slot="code-editor-gutter" className="absolute top-0 left-0 w-full will-change-transform">
+          <div ref={yLayerRef} data-code-aside="" data-slot="code-editor-gutter" className="absolute top-0 left-0 w-full will-change-transform">
             {bands}
             {gutterRows}
           </div>

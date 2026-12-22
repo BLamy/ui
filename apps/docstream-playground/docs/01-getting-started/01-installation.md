@@ -122,7 +122,7 @@ The renderer itself is small; the heavy pieces wait behind dynamic `import()` un
 | ```` ```strudel ```` fences, `.strudel` embeds | `@strudel/web` | On the first press of Play. Samples load then too. |
 | The Strudel rack's syntax tree | acorn | When a reader opens the rack. |
 | Live code / inline demos | almost-node (`@agent-wasm/core`) | Only via `/playground`, and lazily even there. |
-| Code highlighting | `gpu-lexer` | Asynchronously per block; code shows unhighlighted until it's ready. |
+| Code highlighting | The Geist Mono Highlight font (860 kB, linked by the stylesheet) | When a page first shows code. Until then it's in the page's mono font. |
 
 The bundle-boundary tests enforce the rrweb and acorn rows: no entry may import either one statically (acorn is allowed statically only in `/strudel`, which is the parser's own entry).
 

@@ -4,6 +4,7 @@
 @layer ui-sdk;
 
 @import "../docstream/tokens.css";
+@import "../docstream/code-font.css";
 @import "../docstream/docs/properties.css";
 @import "../docstream/docs/tasks.css";
 
@@ -264,7 +265,8 @@
 .gb-source-file-editor-header button[data-disabled] { opacity: 0.55; cursor: default; }
 .gb-source-file-editor-header button[data-pending] { cursor: progress; }
 
-.gb-source-file-editor > textarea {
+.gb-source-file-editor-code > textarea {
+  display: block;
   box-sizing: border-box;
   width: 100%;
   min-height: 16rem;
@@ -951,16 +953,6 @@
   color: var(--gb-code-fg);
 }
 .gb-code > pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
-/* gpu-lexer span classes (palette shared with docstream's HighlightedCode). */
-/* Same palette and custom properties as Docstream's .docs-tok-* (then CodeEditor's --bl-syntax-*): follows the host color-scheme. */
-.gb-code .gb-syntax-comment { color: var(--docs-tok-comment, var(--bl-syntax-comment, light-dark(#63636E, #9393A1))); font-style: italic; }
-.gb-code .gb-syntax-string { color: var(--docs-tok-string, var(--bl-syntax-string, light-dark(#0F732E, #A5D6A7))); }
-.gb-code .gb-syntax-number { color: var(--docs-tok-number, var(--bl-syntax-number, light-dark(#B73600, #F78C6C))); }
-.gb-code .gb-syntax-keyword { color: var(--docs-tok-keyword, var(--bl-syntax-keyword, light-dark(#8839C4, #C792EA))); }
-.gb-code .gb-syntax-type { color: var(--docs-tok-type, var(--bl-syntax-type, light-dark(#975300, #FFCB6B))); }
-.gb-code .gb-syntax-function { color: var(--docs-tok-function, var(--bl-syntax-function, light-dark(#2E5AD2, #82AAFF))); }
-.gb-code .gb-syntax-constant { color: var(--docs-tok-constant, var(--bl-syntax-constant, light-dark(#C11F39, #F07178))); }
-.gb-code .gb-syntax-operator { color: var(--docs-tok-operator, var(--bl-syntax-operator, light-dark(#006D80, #89DDFF))); }
 
 /* ── Updates / changelog (mirrors .docs-updates) ────────── */
 .gb-updates { margin: 0.85em 0; border-top: 1px solid var(--gb-border); }
@@ -1153,6 +1145,10 @@
   color: var(--gb-success, #22c55e);
   font-size: 11px;
   font-weight: 600;
+}
+.gb-react-demo-code {
+  display: flex;
+  flex: 1;
 }
 .gb-react-demo-textarea {
   flex: 1;

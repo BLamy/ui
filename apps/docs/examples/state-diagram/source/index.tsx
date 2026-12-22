@@ -22,7 +22,7 @@ export default function Source() {
     <div className="grid h-full min-h-[680px] w-full grid-rows-[1fr_auto]">
       <div className="relative"><StateDiagram source={source} simulate aria-label="A door" /></div>
       <div className="border-t border-border p-3">
-        <Textarea aria-label="The machine's source" rows={8} className="font-mono text-footnote" value={source} onValueChange={setSource} />
+        <div data-highlighter="font"><Textarea aria-label="The machine's source" rows={8} className="text-footnote" value={source} onValueChange={setSource} /></div>
       </div>
     </div>
   )

@@ -1163,7 +1163,7 @@ export const KIT: Record<string, ComponentSpec> = {
   /* ── Editors and workbench ── */
   CodeEditor: {
     type: 'CodeEditor', title: 'CodeEditor', section: 'Editors and workbench', source: 'kit', icon: 'terminal',
-    description: 'Code you can edit, or read-only code highlighted on the GPU by gpu-lexer: file header, copy button, line numbers, highlighted and diff lines, inline code.',
+    description: 'Code you can edit, or read-only code highlighted by a color font: file header, copy button, line numbers, highlighted and diff lines, inline code.',
     module: '@/components/ui/code-editor', tag: 'CodeEditor',
     props: [
       { name: 'value', control: { kind: 'text', multiline: true, mono: true }, default: "const greeting = 'Hello';\nconsole.log(greeting);" },

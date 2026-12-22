@@ -17,9 +17,10 @@ Most of these are MIT, ISC, BSD or Apache-2.0. Three need a closer look before y
 | [class-variance-authority](https://cva.style) | Variant recipes | Apache-2.0 |
 | [clsx](https://github.com/lukeed/clsx) and [tailwind-merge](https://github.com/dcastil/tailwind-merge) | Class names (`cn`) | MIT |
 | [Motion](https://motion.dev) (`framer-motion`) | Springs, layout and gesture animation | MIT |
+| [Geist Mono Highlight](https://geist-mono-highlight.vercel.app/) by Shu Ding, on Vercel's [Geist Mono](https://vercel.com/font) | The color font that highlights code. It ships in the package with both licenses beside it (`dist/docstream/fonts`) | OFL-1.1 (the font), MIT (the gpu-lexer model in it) |
 | [Codicons](https://github.com/microsoft/vscode-codicons) (`@vscode/codicons`) | Debugger control icons in `DebugToolbar` | CC-BY-4.0 (the icons, as the package declares), MIT (its code) |
 
-UI SDK is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Our fork keeps that license and its copyright notice: the build inside `@brett_lamy/ui` (`dist/vendor/ui-sdk`) ships UI SDK's `LICENSE` and a `NOTICE.md` that says where it came from and what the fork changes, every file the fork changes from upstream says so at its top, and the package's license field is `MIT AND Apache-2.0`. A registry install copies BL UI's own source, not UI SDK's; UI SDK reaches your app, with its license, inside `@brett_lamy/ui`.
+UI SDK is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Our fork keeps that license and its copyright notice: the build inside `@brett_lamy/ui` (`dist/vendor/ui-sdk`) ships UI SDK's `LICENSE` and a `NOTICE.md` that says where it came from and what the fork changes, every file the fork changes from upstream says so at its top, and the package's license field is `MIT AND Apache-2.0 AND OFL-1.1` (the last for the code font). A registry install copies BL UI's own source, not UI SDK's; UI SDK reaches your app, with its license, inside `@brett_lamy/ui`.
 
 ## Trees, files and data
 
@@ -53,7 +54,7 @@ UI SDK is licensed under the [Apache License 2.0](https://www.apache.org/license
 
 | Library | Used for | License |
 | --- | --- | --- |
-| [gpu-lexer](https://github.com/shuding/gpu-lexer) by Shu Ding | Syntax highlighting on the GPU | MIT |
+| [gpu-lexer](https://github.com/shuding/gpu-lexer) by Shu Ding | Syntax highlighting on the GPU, for CodeEditor's token engines | MIT |
 | [gpu-time](https://www.npmjs.com/package/gpu-time) by Arik Chakma | Natural-language times in NaturalTimeInput | MIT |
 | [gpu-cron](https://github.com/jlsajfj/gpu-cron) | Natural language to cron in CronEditor | MIT |
 | [gpu-query](https://github.com/safzanpirani/gpu-query) by Safzan Pirani | Natural-language filters. It isn't on npm, so its runtime is vendored with its license in `lib/gpu-query`. | MIT |

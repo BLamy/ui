@@ -1,5 +1,5 @@
-/* A code editor for source and text files: a plain <textarea> over a copy of its text highlighted by the library's
-   gpu-lexer (the library's `useSyntaxTokens`), beside line numbers. Selection, IME, spell-check off, find
+/* A code editor for source and text files: a plain <textarea> whose text the library's code font colors, beside line
+   numbers. A file too long for the font to shape whole is colored by tokens (`useSyntaxTokens`) on a copy under it. Selection, IME, spell-check off, find
    (⌘F is the browser's) and undo are the browser's own: edits made by the keys below go through `insertText`, so
    ⌘Z undoes them too.
 
@@ -9,13 +9,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Textarea } from '@brett_lamy/ui/sdk/react/textarea';
 import { SyntaxTokens, useSyntaxTokens } from '@/components/ui/code-editor';
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from '@/lib/syntax-lexer';
 import { cn } from '@/lib/utils';
 
 /** Past this, the text shows plain (the highlighted copy would be most of the work). */
 const HIGHLIGHT_LIMIT = 300_000;
 
 /** The same metrics on the textarea, its highlighted copy and the line numbers, or they drift apart. */
-const metrics = 'box-border m-0 border-0 py-3 font-mono text-footnote leading-5 [tab-size:4] whitespace-pre';
+const metrics = 'box-border m-0 border-0 py-3 text-footnote leading-5 [tab-size:4] whitespace-pre';
 
 /** The indent a file uses: a tab when lines start with one, else the smallest run of leading spaces (2 or 4). */
 export function detectIndent(text: string): string {
@@ -44,7 +45,7 @@ function insert(el: HTMLTextAreaElement, text: string) {
 export interface CodeEditorProps {
   value: string;
   onValueChange: (value: string) => void;
-  /** For labels and `data-language`; gpu-lexer recognizes the language itself. */
+  /** For labels and `data-language`; the font reads any language. */
   language: string;
   onSave?: () => void;
   readOnly?: boolean;
@@ -57,7 +58,8 @@ export function CodeEditor({ value, onValueChange, language, onSave, readOnly, c
   const layer = useRef<HTMLDivElement>(null);
   const numbers = useRef<HTMLDivElement>(null);
   const escaped = useRef(false);
-  const highlight = value.length <= HIGHLIGHT_LIMIT;
+  const font = fontHighlighter(value, language, FONT_MAX_FIELD_LENGTH) === 'font';
+  const highlight = !font && value.length <= HIGHLIGHT_LIMIT;
   const { lines, highlighter } = useSyntaxTokens(highlight ? value : '', { language, enabled: highlight });
   const lineCount = useMemo(() => {
     let n = 1;
@@ -73,7 +75,7 @@ export function CodeEditor({ value, onValueChange, language, onSave, readOnly, c
     if (layer.current) layer.current.style.translate = `${-el.scrollLeft}px ${-el.scrollTop}px`;
     if (numbers.current) numbers.current.style.translate = `0 ${-el.scrollTop}px`;
   };
-  useLayoutEffect(sync, [value]);
+  useLayoutEffect(sync, [value, highlight]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
@@ -109,16 +111,16 @@ export function CodeEditor({ value, onValueChange, language, onSave, readOnly, c
 
   const gutter = `${String(lineCount).length + 2}ch`;
   return (
-    <div data-slot="code-editor" data-language={language} data-highlighter={highlighter}
+    <div data-slot="code-editor" data-language={language} data-highlighter={font ? 'font' : highlighter}
       className={cn('relative flex min-h-0 overflow-hidden rounded-xl bg-card shadow-hairline', focused && 'ring-2 ring-primary', className)}>
-      <div aria-hidden="true" className="relative shrink-0 overflow-hidden border-0 border-r border-solid border-border bg-secondary/60 text-muted-foreground" style={{ width: gutter }}>
-        <div ref={numbers} className={cn(metrics, 'px-2 text-end tabular-nums')}>
+      <div aria-hidden="true" data-code-aside="" className="relative shrink-0 overflow-hidden border-0 border-r border-solid border-border bg-secondary/60 text-muted-foreground" style={{ width: gutter }}>
+        <div ref={numbers} className={cn(metrics, !font && 'font-mono', 'px-2 text-end tabular-nums')}>
           {Array.from({ length: lineCount }, (_, i) => `${i + 1}\n`).join('')}
         </div>
       </div>
       <div className="relative min-w-0 flex-1 overflow-hidden">
         {highlight ? (
-          <div ref={layer} aria-hidden="true" className={cn(metrics, 'pointer-events-none absolute top-0 left-0 min-w-full px-3 text-card-foreground')}>
+          <div ref={layer} aria-hidden="true" className={cn(metrics, 'font-mono pointer-events-none absolute top-0 left-0 min-w-full px-3 text-card-foreground')}>
             {lines.map((tokens, i) => <div key={i} className="min-h-5"><SyntaxTokens tokens={tokens} /></div>)}
           </div>
         ) : null}
@@ -137,7 +139,7 @@ export function CodeEditor({ value, onValueChange, language, onSave, readOnly, c
           autoCorrect="off"
           wrap="off"
           className={cn(metrics, 'bl-scroll relative block h-full w-full resize-none overflow-auto bg-transparent px-3 caret-foreground outline-none selection:bg-primary/25',
-            highlight ? 'text-transparent' : 'text-card-foreground')}
+            !font && 'font-mono', highlight ? 'text-transparent' : 'text-card-foreground')}
         />
       </div>
     </div>

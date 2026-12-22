@@ -48,7 +48,7 @@ function Runner({ isolation, runNow, onUseSameOrigin }: { isolation: SandboxIsol
 
   return (
     <div className="mx-auto grid w-full max-w-xl gap-3">
-      <Textarea aria-label="index.js" className="font-mono text-footnote" rows={7} spellCheck={false} value={code} onChange={(event) => setCode(event.target.value)} />
+      <div data-highlighter="font"><Textarea aria-label="index.js" className="text-footnote" rows={7} spellCheck={false} value={code} onChange={(event) => setCode(event.target.value)} /></div>
       <div className="flex items-center gap-3">
         <Button variant="secondary" onClick={run} disabled={!sandbox}>Run</Button>
         {/* A `while (true) {}` holds only the Worker: Stop asks it to end, and replaces the Worker if it won't. */}

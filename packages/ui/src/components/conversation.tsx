@@ -8,6 +8,7 @@ import { MessageScroller, MessageScrollerItem, type MessageScrollerProps } from 
 import { useInMessageScroller } from '@/lib/message-scroller-context';
 import type { ComposerAttachment } from '@/components/ui/composer/composer';
 import { attachmentKind, attachmentKindFace, attachmentMeta } from '@/components/ui/composer/composer-files';
+import { fontHighlighter } from '@/lib/syntax-lexer';
 import { cn } from '@/lib/utils';
 import { pressable, brandTile } from '@/lib/primitives';
 import { Chevron, Icon, type IconName } from '@/lib/icon';
@@ -405,7 +406,7 @@ export function ConversationToolCall({ icon = 'checkmark', title, description, c
         <span className="min-w-0 truncate">{title}</span>
         {description != null ? <span className="min-w-0 truncate text-caption2 text-tertiary-foreground">{description}</span> : null}
       </div>
-      {code ? <pre className="wb-scroll m-0 overflow-x-auto rounded-lg bg-muted px-2.5 py-2 font-mono text-caption2 leading-[1.55] text-muted-foreground">{code}</pre> : null}
+      {code ? <pre data-highlighter={fontHighlighter(code)} className="wb-scroll m-0 overflow-x-auto rounded-lg bg-muted px-2.5 py-2 text-caption2 leading-[1.55] text-muted-foreground"><span>{code}</span></pre> : null}
     </li>
   );
 }

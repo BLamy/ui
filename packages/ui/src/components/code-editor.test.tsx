@@ -425,8 +425,15 @@ describe('CodeEditor as a source view', () => {
   describe('highlighting', () => {
     const typeOf = (text: string) => [...document.querySelectorAll('.bl-tok')].find((el) => el.textContent === text)?.className;
 
-    it('labels with the default lexer at once', () => {
+    it('leaves the colors to the code font by default: plain text, inside the marked element', () => {
       render(<CodeEditor readOnly variant="plain" lines={['const a = "b"; // c']} />);
+      expect(root().dataset.highlighter).toBe('font');
+      expect(document.querySelector('.bl-tok')).toBeNull();
+      expect(textOf(1)).toBe('const a = "b"; // c');
+    });
+
+    it('labels with the lexer at once when an engine is asked for', () => {
+      render(<CodeEditor readOnly variant="plain" lines={['const a = "b"; // c']} engine="fallback" />);
       expect(typeOf('const')).toContain('bl-tok-keyword');
       expect(typeOf('"b"')).toContain('bl-tok-string');
       expect(typeOf('// c')).toContain('bl-tok-comment');
@@ -434,7 +441,7 @@ describe('CodeEditor as a source view', () => {
     });
 
     it('finds comments that start on earlier lines', () => {
-      render(<CodeEditor readOnly variant="plain" lines={['/* one', 'two', 'three */ four']} />);
+      render(<CodeEditor readOnly variant="plain" lines={['/* one', 'two', 'three */ four']} engine="fallback" />);
       expect(typeOf('two')).toContain('bl-tok-comment');
       expect(typeOf('three */')).toContain('bl-tok-comment');
     });
@@ -448,7 +455,7 @@ describe('CodeEditor as a source view', () => {
       await flushFrames();
       expect(root().dataset.highlighter).toBe('custom');
       unmount();
-      const { unmount: again } = render(<CodeEditor readOnly variant="plain" lines={['a']} />);
+      const { unmount: again } = render(<CodeEditor readOnly variant="plain" lines={['a']} engine="fallback" />);
       expect(root().dataset.highlighter).toBe('lexer');
       again();
       render(<CodeEditor readOnly variant="plain" lines={['a']} highlight={null} />);
@@ -724,11 +731,20 @@ describe('which renderer', () => {
 });
 
 describe('both renderers', () => {
+  it('use the code font unless told otherwise', () => {
+    for (const editor of [<CodeEditor readOnly value="const a = 1;" />, <CodeEditor readOnly windowed value="const a = 1;" />, <CodeEditor defaultValue="const a = 1;" />]) {
+      const { unmount } = render(editor);
+      expect(document.querySelector('[data-highlighter="font"]')?.textContent).toContain('const a = 1;');
+      expect(document.querySelector('.bl-tok')).toBeNull();
+      unmount();
+    }
+  });
+
   it('use the same token classes', () => {
     const { unmount } = render(<CodeEditor readOnly value="const a = 1;" engine="fallback" />);
     const page = [...document.querySelectorAll('.bl-tok')].map((el) => [el.textContent, el.className]);
     unmount();
-    render(<CodeEditor readOnly windowed value="const a = 1;" />);
+    render(<CodeEditor readOnly windowed value="const a = 1;" engine="fallback" />);
     const row = [...document.querySelectorAll('.bl-tok')].map((el) => [el.textContent, el.className]);
     expect(page).toEqual([['const', 'bl-tok bl-tok-keyword'], ['=', 'bl-tok bl-tok-operator'], ['1', 'bl-tok bl-tok-number']]);
     expect(row).toEqual(page);
@@ -743,7 +759,7 @@ describe('both renderers', () => {
     const win = render(<CodeEditor readOnly windowed value={src} engine="fallback" />);
     expect(tokens()).toEqual(page);
     win.unmount();
-    render(<CodeEditor defaultValue={src} />);
+    render(<CodeEditor defaultValue={src} engine="fallback" />);
     expect(tokens()).toEqual(page);
     // Type parameters and built-in types are types; brackets and commas are plain in all three.
     expect(page).toContainEqual(['T', 'bl-tok-type']);

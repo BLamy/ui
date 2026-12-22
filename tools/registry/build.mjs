@@ -31,7 +31,7 @@
  */
 import { posix } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import postcss from 'postcss';
@@ -146,15 +146,21 @@ function themeVars() {
   return vars;
 }
 
+const CODE_FONT_CSS = 'packages/ui/src/docstream/code-font.css';
+const CODE_FONTS = 'packages/ui/src/docstream/fonts';
 function baseItem() {
   const tokens = read('packages/ui/src/tokens.css');
   const customVariant = tokens.match(/@custom-variant\s+dark\s+([^;]+);/)?.[1];
   const styles = read('packages/ui/src/styles.css');
   const converted = cssToRegistry(styles);
   checkCssArrived(styles, converted);
+  // Syntax highlighting: styles.css imports it, and imports don't travel, so its rules come along, with the font from this registry.
+  const codeFont = read(CODE_FONT_CSS).replace('./fonts/', `${URL_BASE}/fonts/`);
+  const codeRules = cssToRegistry(codeFont);
   const css = {
     ...(customVariant ? { [`@custom-variant dark ${customVariant}`]: {} } : {}),
     ...converted,
+    ...codeRules,
   };
   return {
     name: 'bl-ui',
@@ -404,6 +410,8 @@ if (flag('--static') && !CHECK) {
     cwd: ROOT,
     stdio: 'inherit',
   });
+  // The code font bl-ui's CSS links, and its licenses.
+  cpSync(join(ROOT, CODE_FONTS), join(OUT, 'fonts'), { recursive: true });
   // A copied file names UI SDK as the package ships it: `@ui-sdk/react/dialog` → `@brett_lamy/ui/sdk/react/dialog`.
   const upstream = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(@ui-sdk\/(?:core|react)(?:\/[^"']*)?)\2/g;
   let rewritten = 0;

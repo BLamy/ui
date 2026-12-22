@@ -1,15 +1,17 @@
 /* Small GitHub-flavoured pieces the page composes: the palette, octicon-style glyphs, label chips, state icons,
    underline tabs, a line-numbered code view, a unified diff view and a file tree. Code is highlighted by the
-   library's CodeEditor (gpu-lexer on WebGPU), recolored with Primer's syntax palette below. */
+   library's code font (CodeEditor's), recolored with Primer's syntax palette in github-code.css. */
+import './github-code.css';
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@brett_lamy/ui/sdk/react/collapsible';
 import { Badge } from '@/components/ui/badge';
-import { CodeEditor, SyntaxTokens, useSyntaxTokens } from '@/components/ui/code-editor';
+import { CodeEditor } from '@/components/ui/code-editor';
 import { TabsIndicator, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import { Tree, type TreeNode } from '@/components/ui/tree';
 import { Icon, type IconName } from '@/lib/icon';
 import { languageFromPath } from '@/lib/syntax';
+import { fontHighlighter } from '@/lib/syntax-lexer';
 import { cn } from '@/lib/utils';
 import type { FileNode, Label, PullRequest } from './data';
 import type { Appearance } from '@/lib/theme';
@@ -17,22 +19,22 @@ import type { Appearance } from '@/lib/theme';
 /* ── Palette ──
    GitHub's Primer colors. The block is an app with its own palette: `GITHUB_THEME` overrides the theme's shadcn
    variables on the block's root (BLProvider / workbench ThemeScope `style`), so every utility and library part inside picks
-   them up. The --gh-* extras are GitHub's state / diff / button colors; --bl-syntax-* recolor CodeEditor
-   with Primer's prettylights palette. */
+   them up. The --gh-* extras are GitHub's state / diff / button colors; --bl-syntax-* restyle CodeEditor, and
+   point the code font at Primer's prettylights palette (github-code.css). */
 const PRIMER = {
   light: {
     bg: '#ffffff', bg2: '#f6f8fa', inset: '#f6f8fa', label: '#1f2328', label2: '#59636e', label3: '#818b98',
     sep: '#d1d9e0', fill: 'rgba(129,139,152,.12)', fill2: 'rgba(129,139,152,.22)', tint: '#0969da', green: '#1a7f37', red: '#d1242f',
     done: '#8250df', attention: '#9a6700', btn: '#f6f8fa', btnHover: '#eff2f5', folder: '#54aeff',
     add: '#dafbe1', addNum: '#aceebb', del: '#ffebe9', delNum: '#ffcecb', hunk: '#ddf4ff',
-    kw: '#cf222e', str: '#0a3069', num: '#0550ae', com: '#59636e', fn: '#8250df', type: '#953800', hl: '#fff8c5', hlBar: '#d4a72c',
+    hl: '#fff8c5', hlBar: '#d4a72c',
   },
   dark: {
     bg: '#0d1117', bg2: '#151b23', inset: '#010409', label: '#f0f6fc', label2: '#9198a1', label3: '#656c76',
     sep: '#3d444d', fill: 'rgba(101,108,118,.2)', fill2: 'rgba(101,108,118,.4)', tint: '#4493f8', green: '#3fb950', red: '#f85149',
     done: '#ab7df8', attention: '#d29922', btn: '#212830', btnHover: '#262c36', folder: '#7d8590',
     add: 'rgba(46,160,67,.15)', addNum: 'rgba(63,185,80,.3)', del: 'rgba(248,81,73,.1)', delNum: 'rgba(248,81,73,.3)', hunk: 'rgba(56,139,253,.1)',
-    kw: '#ff7b72', str: '#a5d6ff', num: '#79c0ff', com: '#9198a1', fn: '#d2a8ff', type: '#ffa657', hl: 'rgba(187,128,9,.15)', hlBar: '#9e6a03',
+    hl: 'rgba(187,128,9,.15)', hlBar: '#9e6a03',
   },
 } as const;
 
@@ -51,9 +53,7 @@ function primerVars(dark: boolean): CSSProperties {
     '--sidebar-border': c.sep, '--sidebar-primary': c.tint, '--sidebar-ring': c.tint,
     '--success': c.green, '--tertiary-foreground': c.label3, '--secondary-strong': c.fill2,
     '--bar': c.bg, '--sticky': c.bg, '--link': c.tint, '--code': c.bg2, '--code-foreground': c.label,
-    '--bl-syntax-keyword': c.kw, '--bl-syntax-operator': c.label, '--bl-syntax-string': c.str, '--bl-syntax-number': c.num,
-    '--bl-syntax-constant': c.num, '--bl-syntax-comment': c.com, '--bl-syntax-comment-style': 'normal', '--bl-syntax-function': c.fn,
-    '--bl-syntax-type': c.type, '--bl-syntax-fg': c.label, '--bl-syntax-surface': c.bg, '--bl-syntax-line-number': c.label3,
+    '--bl-syntax-palette-light': '--github-code-light', '--bl-syntax-palette-dark': '--github-code-dark', '--bl-syntax-fg': c.label, '--bl-syntax-surface': c.bg, '--bl-syntax-line-number': c.label3,
     '--bl-syntax-highlight': c.hl, '--bl-syntax-highlight-bar': c.hlBar,
     '--gh-inset': c.inset, '--gh-open': c.green, '--gh-done': c.done, '--gh-closed': c.red, '--gh-attention': c.attention,
     '--gh-btn': c.btn, '--gh-btn-hover': c.btnHover, '--gh-add': c.add, '--gh-add-num': c.addNum, '--gh-del': c.del,
@@ -297,11 +297,7 @@ const NUM_BG = { add: 'bg-[var(--gh-add-num)]', del: 'bg-[var(--gh-del-num)]', h
     reaches a folded file's lines). */
 export function DiffView({ path, patch, add, del, note }: { path: string; patch: string; add: number; del: number; note?: string }) {
   const rows = useMemo(() => parsePatch(patch), [patch]);
-  /* The diff's code lines are lexed as one source (hunk headers left out), so strings and comments that span
-     lines keep their context; each row then shows its own line's tokens inside the +/- backgrounds. */
-  const source = useMemo(() => rows.filter((r) => r.t !== 'hunk').map((r) => r.text).join('\n'), [rows]);
-  const { lines, highlighter } = useSyntaxTokens(source, { language: languageFromPath(path) });
-  let k = 0;
+  const language = languageFromPath(path);
   return (
     <Collapsible defaultOpen id={'diff-' + path} className="group/diff overflow-hidden rounded-md border border-border">
       <div className="sticky top-0 z-2 flex min-h-11 items-center gap-2 border-b border-border bg-muted px-2 py-1.5 group-data-closed/diff:border-b-0">
@@ -318,7 +314,7 @@ export function DiffView({ path, patch, add, del, note }: { path: string; patch:
         <EmptyState size="sm" title={note ?? 'No changes to show.'} />
       ) : (
         <div className="overflow-x-auto font-mono text-caption leading-5">
-          <table className="w-full border-collapse" data-highlighter={highlighter} data-language={languageFromPath(path)}>
+          <table className="w-full border-collapse" data-language={language}>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={i} className={ROW_BG[r.t]}>
@@ -330,7 +326,7 @@ export function DiffView({ path, patch, add, del, note }: { path: string; patch:
                       <td className={cn('w-[1%] min-w-[44px] px-2 text-right align-top text-tertiary-foreground select-none', NUM_BG[r.t])}>{r.n ?? ''}</td>
                       <td className="pr-6 pl-2 whitespace-pre text-foreground">
                         <span className="inline-block w-4 text-muted-foreground select-none">{r.t === 'add' ? '+' : r.t === 'del' ? '−' : ' '}</span>
-                        <SyntaxTokens tokens={lines[k++] ?? [{ type: 'plain', text: r.text }]} />
+                        <span data-highlighter={fontHighlighter(r.text, language)}><span>{r.text}</span></span>
                       </td>
                     </>
                   )}

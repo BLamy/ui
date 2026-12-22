@@ -57,7 +57,7 @@ export default function Inspector() {
   }, [code])
   return (
     <div style={{ width: '100%', display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
-      <Textarea aria-label="Strudel code" value={code} onChange={(e) => setCode(e.target.value)} rows={10} style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: 12 }} />
+      <div data-highlighter="font"><Textarea aria-label="Strudel code" value={code} onChange={(e) => setCode(e.target.value)} rows={10} style={{ fontSize: 12 }} /></div>
       <pre tabIndex={0} aria-label="Syntax tree outline" style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, overflow: 'auto' }}>{result}</pre>
     </div>
   )

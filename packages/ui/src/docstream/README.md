@@ -13,7 +13,7 @@ GitBook-aware markdown rendering for React applications and AI streaming surface
   Markdown vs HTML images, blank lines between blocks, list markers, fences, table layout and tag lines as written).
   Layout-only fields (`gap`, `raw`, `opening`, …) are recorded only where the source differs from the default
   output, and are ignored once they no longer fit an edited node.
-- Syntax-highlighted code blocks through `gpu-lexer`; Mermaid diagrams (drawn by [Pele](https://pele.run)) and KaTeX math load on first use.
+- Syntax-highlighted code blocks through a color font, [Geist Mono Highlight](https://geist-mono-highlight.vercel.app/) (no tokens, no script); Mermaid diagrams (drawn by [Pele](https://pele.run)) and KaTeX math load on first use.
 - GitBook block support for hints, tabs, expandables, steppers, embeds, content refs, columns, figures, tables, math, dividers, updates, and OpenAPI operations.
 - Embed blocks render YouTube/direct video URLs through the built-in `VideoEmbed` and public Loop QA task, journey, exploration, or test-run URLs through `ReplayPreview`.
 - CSS exported as a stable package entrypoint so host apps can theme with CSS variables or shadcn-style design tokens.
@@ -1041,7 +1041,7 @@ Import the CSS once, then set tokens globally in your app. The command box's
 terminal glyph has its own tokens (`--gb-term-bg`, `--gb-term-fg`), so setting
 panel colors to `currentColor` doesn't blank it. Components also expose stable classes such as `docs-code`, `docs-tabs`, `docs-hint`, `docs-table`, and `docs-openapi`.
 
-Code highlighting follows the surrounding `color-scheme`: set `color-scheme: dark` on a dark page (or any dark container) and code switches to the dark palette. Each token color is a custom property (`--docs-tok-keyword`, `--docs-tok-string`, `--docs-tok-type`, `--docs-tok-function`, `--docs-tok-number`, `--docs-tok-constant`, `--docs-tok-operator`, `--docs-tok-comment`) if you want your own palette.
+Code highlighting follows the surrounding `color-scheme`: set `color-scheme: dark` on a dark page (or any dark container) and code switches to the dark palette. For your own palette, write an `@font-palette-values` rule for `"Geist Mono Highlight"` and name it in `--bl-syntax-palette-light` or `--bl-syntax-palette-dark`; `--bl-syntax-theme` picks one of the font's own themes.
 
 The semantic colors follow your theme too. Hints, mention and citation chips, task states and the replay player read
 `--primary` (info), `--success`, `--warning` and `--destructive`, hairlines read `--border` and corners `--radius`,

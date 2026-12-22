@@ -9,32 +9,35 @@ const excerpt = `
     return rows.map((row) => ({ ...row, attempts: row.attempts + 1 }))
   }`.slice(1)
 
-const palettes: Record<string, CSSProperties> = {
+// A palette is a CSS rule, in any stylesheet of yours: comment, string, number, keyword, type, function, constant, text.
+const css = `
+@font-palette-values --queue-github-light {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0;
+  override-colors: 0 #59636e, 1 #0a3069, 2 #0550ae, 3 #cf222e, 4 #953800, 5 #8250df, 6 #0550ae, 7 #1f2328;
+}
+@font-palette-values --queue-github-dark {
+  font-family: "Geist Mono Highlight";
+  base-palette: 1;
+  override-colors: 0 #9198a1, 1 #a5d6ff, 2 #79c0ff, 3 #ff7b72, 4 #ffa657, 5 #d2a8ff, 6 #79c0ff, 7 #f0f6fc;
+}`
+
+const themes: Record<string, CSSProperties> = {
   default: {},
   github: {
-    '--bl-syntax-keyword': 'light-dark(#cf222e, #ff7b72)',
-    '--bl-syntax-string': 'light-dark(#0a3069, #a5d6ff)',
-    '--bl-syntax-number': 'light-dark(#0550ae, #79c0ff)',
-    '--bl-syntax-constant': 'light-dark(#0550ae, #79c0ff)',
-    '--bl-syntax-function': 'light-dark(#8250df, #d2a8ff)',
-    '--bl-syntax-type': 'light-dark(#953800, #ffa657)',
-    '--bl-syntax-operator': 'inherit',
-    '--bl-syntax-comment': 'light-dark(#59636e, #9198a1)',
-    '--bl-syntax-comment-style': 'normal',
+    '--bl-syntax-palette-light': '--queue-github-light',
+    '--bl-syntax-palette-dark': '--queue-github-dark',
     '--bl-syntax-radius': '6px',
   } as CSSProperties,
+  // One of the font's own themes (2 is Dracula), on a dark card in either appearance.
   midnight: {
+    colorScheme: 'dark',
+    '--bl-syntax-theme': '2',
     '--bl-syntax-surface': '#0f1226',
     '--bl-syntax-fg': '#d7dcff',
     '--bl-syntax-border': '#2a2f55',
     '--bl-syntax-header-bg': '#161a36',
     '--bl-syntax-line-number': '#4b5286',
-    '--bl-syntax-keyword': '#ff79c6',
-    '--bl-syntax-string': '#f1fa8c',
-    '--bl-syntax-number': '#bd93f9',
-    '--bl-syntax-function': '#50fa7b',
-    '--bl-syntax-type': '#8be9fd',
-    '--bl-syntax-comment': '#6272a4',
     '--bl-syntax-highlight': 'rgba(255,121,198,.14)',
     '--bl-syntax-highlight-bar': '#ff79c6',
     '--foreground': '#d7dcff',
@@ -48,7 +51,8 @@ export default function CustomTheme({
 }) {
   // Set --bl-syntax-* on the block or on any ancestor (a page, a theme root).
   return (
-    <div style={palettes[variant]}>
+    <div style={themes[variant]}>
+      <style>{css}</style>
       <CodeEditor
         readOnly
         value={excerpt}

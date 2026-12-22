@@ -11,7 +11,14 @@ export default function Engines() {
         readOnly
         value={snippet}
         language="python"
-        title="gpu-lexer (WebGPU)"
+        title="The code font (default)"
+      />
+      <CodeEditor
+        readOnly
+        value={snippet}
+        language="python"
+        title='engine="auto": gpu-lexer (WebGPU)'
+        engine="auto"
       />
       <CodeEditor
         readOnly

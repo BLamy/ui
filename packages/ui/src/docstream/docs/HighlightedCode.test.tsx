@@ -1,115 +1,50 @@
 // @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server"
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { mount, tick } from "../__fixtures__/dom"
+import { describe, expect, it } from "vitest"
+import { mount } from "../__fixtures__/dom"
 import { MarkdownContent } from "./DocsRenderer"
 import { HighlightedCode } from "./HighlightedCode"
-import { FALLBACK_MAX_LENGTH, fallbackSpans } from "@brett_lamy/ui/lib/syntax-lexer"
-
-/* gpu-lexer, three ways: the real module (no WebGPU in happy-dom, so its parse() rejects), a parse() that rejects
-   outright, and one that resolves with its own spans. The kit's lib/syntax drives it, after its adapter probe
-   (lib/webgpu): happy-dom has no adapter, so a test that wants the GPU path says the probe found a hardware one. */
-const gpu = vi.hoisted(() => ({ mode: "actual" as "actual" | "reject" | "resolve", calls: 0, adapter: "none" as "none" | "hardware" }))
-vi.mock("@/lib/webgpu", () => ({
-  navigatorGpu: () => (gpu.adapter === "none" ? undefined : {}),
-  probeWebGPU: async () => gpu.adapter,
-  webgpuProbeResult: () => gpu.adapter,
-}))
-vi.mock("gpu-lexer", async (importActual) => {
-  const actual = await importActual<typeof import("gpu-lexer")>()
-  return {
-    parse: (code: string) => {
-      gpu.calls++
-      if (gpu.mode === "reject") return Promise.reject(new Error("WebGPU buffer limit"))
-      if (gpu.mode === "resolve") return Promise.resolve([{ type: "function", start: 0, end: code.indexOf(" ") }])
-      return actual.parse(code)
-    },
-  }
-})
-
-afterEach(() => {
-  gpu.mode = "actual"
-  gpu.calls = 0
-  gpu.adapter = "none"
-})
+import { FALLBACK_MAX_LENGTH, FONT_MAX_LINE_LENGTH, fallbackSpans, fontHighlighter } from "@brett_lamy/ui/lib/syntax-lexer"
 
 const TS = 'import { useState } from "react"\n// the count\nexport const count: number = 42\nfunction App() { return useState(count) }'
 
-/** The colored tokens, as `type:text`. */
-const tokens = (root: ParentNode) =>
-  [...root.querySelectorAll(".docs-tok")].map((el) => `${el.className.replace("docs-tok docs-tok-", "")}:${el.textContent}`)
-
-describe("HighlightedCode without WebGPU", () => {
-  it("colors a fence through the fallback when WebGPU is absent", async () => {
-    expect("gpu" in navigator).toBe(false)
-    const view = await mount(<pre><HighlightedCode code={TS} language="ts" /></pre>)
-    await tick(20)
-    const code = view.host.querySelector("code")!
-    expect(code.getAttribute("data-highlighter")).toBe("fallback")
-    // Without an adapter gpu-lexer is never loaded.
-    expect(gpu.calls).toBe(0)
-    expect(tokens(code)).toEqual(expect.arrayContaining([
-      "keyword:import", "keyword:from", 'string:"react"', "comment:// the count", "keyword:export", "keyword:const",
-      "type:number", "number:42", "keyword:function", "function:App", "function:useState",
-    ]))
-    // Punctuation and operators share the operator color; the text is untouched.
-    expect(tokens(code)).toContain("operator:=")
-    expect(code.textContent).toBe(TS)
-    await view.unmount()
+describe("HighlightedCode", () => {
+  it("renders the text as it is and leaves the colors to the code font, on a server too", () => {
+    expect(renderToStaticMarkup(<HighlightedCode code={"SELECT id\nFROM users"} language="sql" />))
+      .toBe('<code data-highlighter="font"><span>SELECT id\nFROM users</span></code>')
   })
 
-  it("keeps the fallback's colors when parse() rejects", async () => {
-    gpu.mode = "reject"
-    gpu.adapter = "hardware"
-    const view = await mount(<pre><HighlightedCode code={TS} language="tsx" /></pre>)
-    await tick(20)
-    const code = view.host.querySelector("code")!
-    expect(gpu.calls).toBe(1)
-    expect(code.getAttribute("data-highlighter")).toBe("fallback")
-    expect(tokens(code)).toEqual(expect.arrayContaining(["keyword:import", 'string:"react"', "number:42", "comment:// the count"]))
-    await view.unmount()
-  })
-
-  it("colors on the server, before any effect, so the first paint is highlighted", () => {
-    const html = renderToStaticMarkup(<HighlightedCode code={'SELECT id FROM users WHERE name = \'x\''} language="sql" />)
-    expect(html).toContain('data-highlighter="fallback"')
-    expect(html).toContain('<span class="docs-tok docs-tok-keyword">SELECT</span>')
-    expect(html).toContain(`<span class="docs-tok docs-tok-string">'x'</span>`)
-  })
-
-  it("cuts multi-line tokens at line breaks when lines are numbered", async () => {
-    gpu.mode = "reject"
+  it("numbers lines beside the code, not in it", async () => {
     const view = await mount(<pre><HighlightedCode code={"/* one\ntwo */\nconst x = 1"} language="js" lineNumbers /></pre>)
     const lines = [...view.host.querySelectorAll(".docs-code-line")]
-    expect(lines.map((line) => tokens(line))).toEqual([["comment:/* one"], ["comment:two */"], ["keyword:const", "operator:=", "number:1"]])
+    expect(lines.map((line) => line.lastElementChild!.innerHTML)).toEqual(["/* one", "two */", "const x = 1"])
+    expect(lines.map((line) => line.querySelector("[data-code-aside]")!.textContent)).toEqual(["1", "2", "3"])
     await view.unmount()
   })
 
-  it("lets gpu-lexer's spans replace the fallback's when it resolves", async () => {
-    gpu.mode = "resolve"
-    gpu.adapter = "hardware"
-    const view = await mount(<pre><HighlightedCode code={TS} language="ts" /></pre>)
-    await tick(20)
-    const code = view.host.querySelector("code")!
-    expect(code.getAttribute("data-highlighter")).toBe("gpu")
-    expect(tokens(code)).toEqual(["function:import"])
+  it("draws long code in blocks the browser can skip, with every character there", async () => {
+    const code = Array.from({ length: 95 }, (_, i) => (i % 7 ? `line ${i}` : "")).join("\n")
+    const view = await mount(<pre><HighlightedCode code={code} language="ts" /></pre>)
+    const chunks = [...view.host.querySelectorAll<HTMLElement>(".bl-code-chunk")]
+    expect(chunks).toHaveLength(10)
+    expect(view.host.querySelector("code")!.textContent).toBe(code)
+    expect(chunks.at(-1)!.getAttribute("style")).toContain("5 * 1lh")
     await view.unmount()
   })
 
-  it("leaves plain-text fences plain", async () => {
-    const view = await mount(<pre><HighlightedCode code={"just words 42"} language="text" /></pre>)
-    await tick(20)
-    expect(view.host.querySelector("code")!.getAttribute("data-highlighter")).toBe("none")
-    expect(tokens(view.host)).toEqual([])
-    await view.unmount()
+  it("leaves plain-text fences, and lines too long for the font, plain", () => {
+    for (const [code, language] of [["just words 42", "text"], [`a\n${"x".repeat(FONT_MAX_LINE_LENGTH + 1)}\nb`, "js"]] as const) {
+      expect(renderToStaticMarkup(<HighlightedCode code={code} language={language} />)).toContain('data-highlighter="none"')
+    }
+    expect(fontHighlighter("x\n".repeat(FONT_MAX_LINE_LENGTH), "js")).toBe("font")
+    expect(fontHighlighter("x".repeat(FONT_MAX_LINE_LENGTH), "js")).toBe("font")
   })
 
   it("highlights markdown code fences end to end", async () => {
     const view = await mount(<MarkdownContent markdown={"```python\ndef run(n: int) -> None:\n    return None  # done\n```"} />)
-    await tick(20)
-    expect(tokens(view.host.querySelector(".docs-code")!)).toEqual(expect.arrayContaining([
-      "keyword:def", "function:run", "type:int", "constant:None", "keyword:return", "comment:# done",
-    ]))
+    const code = view.host.querySelector(".docs-code pre code")!
+    expect(code.getAttribute("data-highlighter")).toBe("font")
+    expect(code.textContent).toBe("def run(n: int) -> None:\n    return None  # done")
     await view.unmount()
   })
 })

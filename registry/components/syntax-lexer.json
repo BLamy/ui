@@ -1,12 +1,17 @@
 {
   "name": "syntax-lexer",
   "title": "Syntax lexer",
-  "description": "The kit's synchronous, dependency-free syntax lexer: gpu-lexer's token classes for ts / js, json, css, html, bash, python, sql, markdown and yaml, and a C-family default for the rest. CodeEditor's fallback and docstream's code fences both color with it.",
+  "description": "What code highlighting shares: fontHighlighter, which says whether the code font can color a text, and the kit's synchronous, dependency-free lexer (gpu-lexer's token classes for ts / js, json, css, html, bash, python, sql, markdown and yaml, and a C-family default for the rest), CodeEditor's token fallback.",
   "exports": [
     "fallbackSpans",
     "FALLBACK_MAX_LENGTH",
     "PLAIN_LANGUAGES",
-    "BUILTIN_TYPES"
+    "BUILTIN_TYPES",
+    "fontHighlighter",
+    "FONT_MAX_LINE_LENGTH",
+    "FONT_MAX_FIELD_LENGTH",
+    "CODE_CHUNK_LINES",
+    "CODE_CHUNK_FROM"
   ],
   "types": [
     "CodeTokenType",

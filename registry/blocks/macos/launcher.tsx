@@ -172,7 +172,7 @@ function ClipPreview({ text }: { text: string }) {
       <div className="text-[13.5px] leading-[20px] break-all text-link">{c.text}</div>
     </div>
   ) : (
-    <pre className={cn('m-0 flex-1 overflow-hidden text-[13.5px] leading-[20px] whitespace-pre-wrap', c.kind === 'code' ? 'rounded-ctl bg-code p-3 font-mono text-[12.5px] text-code-foreground' : 'font-[inherit]')}>{c.text}</pre>
+    <pre data-highlighter={c.kind === 'code' ? 'font' : undefined} className={cn('m-0 flex-1 overflow-hidden text-[13.5px] leading-[20px] whitespace-pre-wrap', c.kind === 'code' ? 'rounded-ctl bg-code p-3 text-[12.5px] text-code-foreground' : 'font-[inherit]')}><span>{c.text}</span></pre>
   );
   return (
     <>

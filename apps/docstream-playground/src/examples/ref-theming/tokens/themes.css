@@ -52,10 +52,15 @@
   --gb-warning: #c2410c;
   --gb-warning-border: rgba(194, 65, 12, 0.5);
   --gb-warning-bg: rgba(194, 65, 12, 0.08);
-  /* Syntax colors are their own custom properties. */
-  --docs-tok-keyword: #0f766e;
-  --docs-tok-string: #b45309;
-  --docs-tok-function: #1d4ed8;
+  /* Code is colored by its font: name a palette of your own (below). */
+  --bl-syntax-palette-light: --ref-theme-brand-code;
+}
+
+/* The code font's colors by index: 0 comment, 1 string, 2 number, 3 keyword, 4 type, 5 function, 6 constant, 7 text. */
+@font-palette-values --ref-theme-brand-code {
+  font-family: "Geist Mono Highlight";
+  base-palette: 0;
+  override-colors: 1 #b45309, 3 #0f766e, 5 #1d4ed8;
 }
 
 /* Pele (mermaid) reads --pele-* on .docs-mermaid-preview; override one directly. */
