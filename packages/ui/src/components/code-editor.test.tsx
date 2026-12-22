@@ -1116,7 +1116,8 @@ describe('pointer gestures', () => {
     const top = root().scrollTop;
     await wait(40);
     expect(root().scrollTop).toBe(top);
-  });
+    // It draws every frame down 2,000 lines: under a second alone, but 4 s and more on a loaded CI runner.
+  }, 20_000);
 
   it('a tap with a finger puts the caret there', async () => {
     const ref = createRef<CodeEditorHandle>();

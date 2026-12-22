@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { ComponentProps } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue,
@@ -13,6 +13,8 @@ declare global { var __UI_SDK_STRICT__: boolean | undefined }
 globalThis.__UI_SDK_STRICT__ = true;
 
 afterEach(cleanup);
+// A sheet's module loads when the first one opens; on a slow machine that can outlast the last test.
+afterAll(() => vi.dynamicImportSettled());
 
 /* A sheet that unmounts while open cancels its dim animation. On cancel() the Web Animations spec marks the
    animation's `finished` promise as handled, and browsers do; happy-dom rejects it unhandled. Do as the spec says. */

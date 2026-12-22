@@ -221,6 +221,7 @@ function CodeEditorHarness() {
     title: params.get('title') ?? undefined,
     showCopy: !!params.get('copy'),
     variant: (params.get('variant') ?? 'default') as 'default' | 'plain',
+    engine: params.get('engine') === 'fallback' ? 'fallback' as const : undefined,
   }
   const size = params.get('auto') ? '' : 'h-[420px]'
   return (
