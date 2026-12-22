@@ -432,6 +432,12 @@ describe('CodeEditor as a source view', () => {
       expect(textOf(1)).toBe('const a = "b"; // c');
     });
 
+    it('leaves a line too long for the code font plain, and colors the others', () => {
+      render(<CodeEditor readOnly variant="plain" lines={['const a = 1', `const b = "${'x'.repeat(2000)}"`]} />);
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-slot="code-editor-text"]')];
+      expect(rows.map((row) => row.style.fontVariationSettings)).toEqual(['', '"THME" 0']);
+    });
+
     it('labels with the lexer at once when an engine is asked for', () => {
       render(<CodeEditor readOnly variant="plain" lines={['const a = "b"; // c']} engine="fallback" />);
       expect(typeOf('const')).toContain('bl-tok-keyword');

@@ -39,7 +39,7 @@ export const FONT_MAX_FIELD_LENGTH = 20_000;
     language and no tokens, or `none` for a plain-text language or a line too long for it. `maxLength` caps the whole text (`FONT_MAX_FIELD_LENGTH` for a <textarea>). */
 export function fontHighlighter(code: string, language?: string | null, maxLength = Infinity): 'font' | 'none' {
   if (code.length > maxLength) return 'none';
-  if (language && PLAIN_LANGUAGES.has(language.toLowerCase())) return 'none';
+  if (familyOf(language) === 'plain') return 'none';
   for (let start = 0; start + FONT_MAX_LINE_LENGTH < code.length; ) {
     const end = code.indexOf('\n', start);
     if ((end < 0 ? code.length : end) - start > FONT_MAX_LINE_LENGTH) return 'none';

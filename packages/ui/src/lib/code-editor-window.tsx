@@ -28,7 +28,7 @@ import {
 } from '@/lib/code-document';
 import { createGpuCodeHighlight } from '@/lib/code-editor-gpu';
 import { codeTokenClass, type SyntaxEngine } from '@/lib/syntax';
-import { PLAIN_LANGUAGES } from '@/lib/syntax-lexer';
+import { FONT_MAX_LINE_LENGTH, PLAIN_LANGUAGES } from '@/lib/syntax-lexer';
 import { cn } from '@/lib/utils';
 
 /* ══ CodeEditor's windowed renderer — source of any shape, read-only or editable ══
@@ -385,7 +385,9 @@ const CodeRowText = memo(function CodeRowText({ metrics, store, line, start, end
   if (start >= end) return null;
   const tokens = store ? store.read(line, metrics.text, start, end) : null;
   return (
-    <span data-slot="code-editor-text" className="absolute top-0 whitespace-pre" style={{ left }}>
+    <span data-slot="code-editor-text" className="absolute top-0 whitespace-pre"
+      // A line too long for the code font stays plain, as it does in the page. Same font, so the same cells.
+      style={{ left, fontVariationSettings: !store && metrics.text.length > FONT_MAX_LINE_LENGTH ? '"THME" 0' : undefined }}>
       {tokens
         ? renderTokens(metrics, tokens, start, end)
         : metrics.plain
@@ -730,7 +732,7 @@ export function CodeEditorWindow({
   const toPublic = useCallback((p: CodePosition): CodeEditorPosition => ({ line: p.line + startLineRef.current, column: p.offset }), []);
 
   /* Highlighting. */
-  const plainLanguage = !!language && PLAIN_LANGUAGES.has(language.toLowerCase());
+  const plainLanguage = !!language && PLAIN_LANGUAGES.has(language.trim().toLowerCase());
   const highlight = useMemo<CodeHighlight | null | undefined>(() => {
     if (typeof highlightProp === 'function') return highlightProp;
     if (highlightProp === false || highlightProp === null || plainLanguage || engine === 'font') return null;

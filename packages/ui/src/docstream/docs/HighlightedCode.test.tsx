@@ -36,6 +36,7 @@ describe("HighlightedCode", () => {
     for (const [code, language] of [["just words 42", "text"], [`a\n${"x".repeat(FONT_MAX_LINE_LENGTH + 1)}\nb`, "js"]] as const) {
       expect(renderToStaticMarkup(<HighlightedCode code={code} language={language} />)).toContain('data-highlighter="none"')
     }
+    expect(fontHighlighter("just words", " Text ")).toBe("none")
     expect(fontHighlighter("x\n".repeat(FONT_MAX_LINE_LENGTH), "js")).toBe("font")
     expect(fontHighlighter("x".repeat(FONT_MAX_LINE_LENGTH), "js")).toBe("font")
   })

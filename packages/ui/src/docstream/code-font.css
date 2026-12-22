@@ -41,7 +41,16 @@
   font-variation-settings: "THME" var(--bl-syntax-theme, 1), "DPTH" var(--bl-syntax-depth, 100);
 }
 
+/* Code the font leaves plain is still code. */
+[data-highlighter="none"][data-highlighter] {
+  font-family: var(--bl-syntax-font, var(--font-mono, ui-monospace, monospace));
+}
+
 /* These have fonts of their own, from the browser or a sheet. */
+[data-highlighter="none"][data-highlighter] :is(pre, code, textarea) {
+  font-family: inherit;
+}
+
 [data-highlighter="font"][data-highlighter] :is(pre, code, textarea) {
   font-family: inherit;
   font-kerning: inherit;
@@ -52,8 +61,9 @@
   font-palette: var(--bl-syntax-palette-light, --bl-code-light);
 }
 
-/* Browsers without style queries go by the class or attribute that names the scheme. */
-:is(.dark, .scheme-dark, [data-theme="dark"]) [data-highlighter="font"][data-highlighter] * {
+/* Browsers without style queries go by the class or attribute that names the scheme. `:where`, so it never outranks the
+   queries below: a light panel in a dark page is light. */
+:where(.dark, .scheme-dark, [data-theme="dark"]) [data-highlighter="font"][data-highlighter] * {
   font-palette: var(--bl-syntax-palette-dark, dark);
 }
 

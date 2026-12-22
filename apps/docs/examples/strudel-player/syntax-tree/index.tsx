@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from '@/lib/syntax-lexer'
 import {
   parseStrudel, StrudelSyntaxError, type MiniGroup, type MiniStep, type StrudelArg, type StrudelSong,
 } from '@brett_lamy/ui/docstream/strudel/rack'
@@ -57,7 +58,7 @@ export default function Inspector() {
   }, [code])
   return (
     <div style={{ width: '100%', display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
-      <div data-highlighter="font"><Textarea aria-label="Strudel code" value={code} onChange={(e) => setCode(e.target.value)} rows={10} style={{ fontSize: 12 }} /></div>
+      <div data-highlighter={fontHighlighter(code, null, FONT_MAX_FIELD_LENGTH)}><Textarea aria-label="Strudel code" value={code} onChange={(e) => setCode(e.target.value)} rows={10} style={{ fontSize: 12 }} /></div>
       <pre tabIndex={0} aria-label="Syntax tree outline" style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, overflow: 'auto' }}>{result}</pre>
     </div>
   )

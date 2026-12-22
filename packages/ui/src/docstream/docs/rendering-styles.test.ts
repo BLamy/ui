@@ -259,6 +259,11 @@ describe("one syntax palette, AA in both schemes", () => {
   }
   const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
 
+  it("lets a light panel in a dark page keep the light palette: the class fallback never outranks the style queries", () => {
+    const fallback = fontSheet.split("\n").find((line) => line.includes(".scheme-dark"))
+    expect(fallback).toMatch(/^:where\([^)]*\) \[data-highlighter="font"\]/)
+  })
+
   it("CodeEditor's tokens (--bl-syntax-*), docstream's (--docs-tok-*) and the code font draw the same colors", () => {
     for (const kind of KINDS) {
       expect(pair(kit, (k) => new RegExp(`\\.bl-tok-${k}\\{[^}]*light-dark\\((#\\w{6}),(#\\w{6})\\)`), kind), kind).toEqual(ours(kind))

@@ -2813,6 +2813,12 @@
           "font-kerning": "none",
           "font-variation-settings": "\"THME\" var(--bl-syntax-theme, 1), \"DPTH\" var(--bl-syntax-depth, 100)"
         },
+        "[data-highlighter=\"none\"][data-highlighter]": {
+          "font-family": "var(--bl-syntax-font, var(--font-mono, ui-monospace, monospace))"
+        },
+        "[data-highlighter=\"none\"][data-highlighter] :is(pre, code, textarea)": {
+          "font-family": "inherit"
+        },
         "[data-highlighter=\"font\"][data-highlighter] :is(pre, code, textarea)": {
           "font-family": "inherit",
           "font-kerning": "inherit",
@@ -2821,7 +2827,7 @@
         "[data-highlighter=\"font\"][data-highlighter] *": {
           "font-palette": "var(--bl-syntax-palette-light, --bl-code-light)"
         },
-        ":is(.dark, .scheme-dark, [data-theme=\"dark\"]) [data-highlighter=\"font\"][data-highlighter] *": {
+        ":where(.dark, .scheme-dark, [data-theme=\"dark\"]) [data-highlighter=\"font\"][data-highlighter] *": {
           "font-palette": "var(--bl-syntax-palette-dark, dark)"
         },
         "@container style(--bl-code-scheme: #ffffff)": {
@@ -12732,6 +12738,7 @@
         "https://blamy.github.io/ui/r/icon.json",
         "https://blamy.github.io/ui/r/segmented.json",
         "https://blamy.github.io/ui/r/strudel-player.json",
+        "https://blamy.github.io/ui/r/syntax-lexer.json",
         "https://blamy.github.io/ui/r/tabs.json",
         "https://blamy.github.io/ui/r/theme.json",
         "https://blamy.github.io/ui/r/tree.json",

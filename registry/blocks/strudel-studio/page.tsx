@@ -10,6 +10,7 @@ import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { playStrudel, stopStrudel, updateStrudel } from '@/components/ui/strudel-player';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import { Icon } from '@/lib/icon';
+import { FONT_MAX_FIELD_LENGTH, fontHighlighter } from '@/lib/syntax-lexer';
 import { BLProvider } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { parseStrudel, StrudelRack, StrudelSyntaxError, type StrudelSong } from '@brett_lamy/ui/docstream/strudel/rack';
@@ -135,7 +136,7 @@ export default function StrudelStudio({ defaultSong = 'night-drive' }: StrudelSt
               <TabsTab value="code">Code</TabsTab>
               <TabsTab value="tree">Syntax tree</TabsTab>
             </TabsList>
-            <TabsPanel value="code" data-highlighter="font" className="min-h-0">
+            <TabsPanel value="code" data-highlighter={fontHighlighter(code, null, FONT_MAX_FIELD_LENGTH)} className="min-h-0">
               <Textarea
                 aria-label="Strudel code"
                 spellCheck={false}

@@ -183,10 +183,12 @@ Pass children and `CodeEditor` becomes a root: `CodeEditorHeader`, `CodeEditorTi
 Anywhere code is drawn, in a layout of yours or a `<textarea>`, put `data-highlighter="font"` on an element around it:
 
 ```tsx
-<div data-highlighter="font">
+<div data-highlighter={fontHighlighter(sql, 'sql', FONT_MAX_FIELD_LENGTH)}>
   <textarea value={sql} onChange={…} />
 </div>
 ```
+
+`fontHighlighter` and `FONT_MAX_FIELD_LENGTH` come from `lib/syntax-lexer`. It answers `none`, which leaves the text plain, for a plain-text language and for code too long for the font. For a short snippet of your own, write `data-highlighter="font"`.
 
 The code goes in an element inside the marked one. Mark what isn't code, such as line numbers, with `data-code-aside`. A color font ignores `color`, so dim code with `opacity`.
 

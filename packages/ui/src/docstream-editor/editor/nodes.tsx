@@ -1217,7 +1217,7 @@ function MathView({ node, updateAttributes, editor }: NodeViewProps) {
   return (
     <NodeViewWrapper className="gb-math docs-split-card docs-math-card" data-docstream-math="" contentEditable={false}>
       <div className="docs-split-grid">
-        <div className="docs-split-pane docs-split-source-pane" data-highlighter="font">
+        <div className="docs-split-pane docs-split-source-pane" data-highlighter={fontHighlighter(formula, null, FONT_MAX_FIELD_LENGTH)}>
           <div className="docs-split-head" data-code-aside="">
             <span className="docs-split-label">LaTeX</span>
           </div>
@@ -1296,7 +1296,7 @@ function CodeView({ node, updateAttributes, editor }: NodeViewProps) {
               />
             ) : null}
           </div>
-          <pre className="docs-split-source" data-highlighter="font">
+          <pre className="docs-split-source" data-highlighter={fontHighlighter(node.textContent)}>
             <NodeViewContent {...({ as: "code" } as object)} />
           </pre>
         </div>

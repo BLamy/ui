@@ -71,7 +71,7 @@ export interface SyntaxTokensState {
     and highlighted lines when ready; results are cached by source, so remounts and repeats are instant. While a
     source grows (streaming), the tokens of its unchanged lines are kept until the new result lands. */
 export function useSyntaxTokens(code: string, { language, enabled = true, engine = 'auto' }: UseSyntaxTokensOptions = {}): SyntaxTokensState {
-  const off = !enabled || (!!language && PLAIN_LANGUAGES.has(language.toLowerCase()));
+  const off = !enabled || (!!language && PLAIN_LANGUAGES.has(language.trim().toLowerCase()));
   const forced = engine === 'fallback';
   const ready = (src: string): SyntaxResult | null =>
     off ? null : forced ? fallbackResult(src, language) : peekSyntax(src, engine, language) ?? (webgpuSupported(engine) ? null : fallbackResult(src, language));
