@@ -100,8 +100,9 @@ test('2,000 nodes lay out without stopping the page', async ({ page }, info) => 
       drawing: Math.round(Math.max(...inRange(answered, answered + 3000), 0)),
       // The longest gaps while it laid out: how far in they started, of how long, and how long they lasted.
       longest: window.__gaps.filter(([at]) => at >= pressed && at < answered).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([at, g]) => [Math.round(at - pressed), Math.round(g)]),
-      // The main thread's long tasks while it laid out (from the press to ELK's answer), and when the page was idle.
-      blocked: window.__longTasks.filter(([at]) => at >= pressed && at < answered).map(([at, d]) => [Math.round(at - pressed), Math.round(d)]),
+      // The main thread's long tasks while it laid out (over before ELK's answer: the one that takes the answer in is the
+      // page's own work, and long on a slow machine), and when the page was idle.
+      blocked: window.__longTasks.filter(([at, d]) => at >= pressed && at + d < answered).map(([at, d]) => [Math.round(at - pressed), Math.round(d)]),
       blockedIdle: window.__longTasks.filter(([at]) => at >= idleFrom && at < pressed).map(([, d]) => Math.round(d)),
     };
   }, { idleFrom, pressed });

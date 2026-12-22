@@ -611,7 +611,7 @@ export function CommandMenuShortcut({ className, children, ...props }: Component
   return (
     <CommandShortcut
       dir="ltr"
-      className={cx('ml-auto inline-flex shrink-0 items-center gap-0.5 pl-3 text-footnote text-muted-foreground', className)}
+      className={cx('ml-auto inline-flex shrink-0 items-center gap-0.5 pl-3 text-footnote text-foreground/70', className)}
       {...props}
     >
       {typeof children === 'string' ? keycaps(children) : children ?? ((state) => keycaps(state.text))}
